@@ -35,10 +35,11 @@ equivalent to a compliance platform. It says which small part is reproduced.
 | An uncommitted edit or a moved HEAD is a warning. A hash mismatch at the pin is an error | Fail on any drift | The pin still names exactly what was collected, so drift does not make the record wrong. It makes it old. `--strict` turns warnings into failures |
 | Every valid criterion must be either mapped or listed under `not_evidenced` with a reason | List only what is mapped | The common failure of this kind of project is silence about what is missing. The validator makes silence an error (`unaccounted-criterion`) |
 | Scope: Security, Availability and Confidentiality in. Processing Integrity and Privacy out | All five in. Security only | Availability is in to show its gap honestly: one criterion has design evidence, two have none. Processing Integrity and Privacy have nothing real behind them, and stretching a mapping to fill a row would be the opposite of the point |
-| Three evidence types, and `operating` is refused without a period and a population | Free-text type. No type | The difference between a Type 1 and a Type 2 report is exactly this distinction. Making the strongest label hard to use keeps it honest |
+| A run's strength is judged per control. A `control-run` names, in `exercises`, the controls it executed, and counts as a `check-run` for every other control that cites it. Every run states why it has its type (`why_type`) | One type per file | One local gate run executed the vulnerability scans on real code, and it gated no merge. The same report is strong evidence for one control and weak for another, so the type belongs to the pair. Writing the reason down makes the judgement reviewable |
+| Four evidence types: `design`, `check-run`, `control-run`, `operating`. `operating` is refused without a period and a population | Three types (`design`, `single-run`, `operating`), which is what the first version had | The cross-vendor review showed that "single-run" mixed two different things: a check that inspects a control's design (tests over config, mocked infrastructure, a fixture) and the control itself executing on its real input. Counting the first as the second inflated the controls shown as "observed once" from 3 to 17. The difference between a Type 1 and a Type 2 report is the same distinction one level up |
 | Processing Integrity: input validation in `secure-app` is not mapped to PI1.2 | Map it as design evidence | Those criteria are judged against processing commitments made to customers. There are none. The gap entry says what is closest |
 | CC7.2 is mapped with design-only evidence and a note | Leave it as a gap | Logs being produced is real and relevant, but it is a precondition, not monitoring. Mapping it with the note, and listing it under design-only controls, says exactly that |
-| `expect` checks on evidence (a JSON pointer equals a value, or a file contains a string) | Existence and hash only | A pointer to a report that says FAIL would otherwise count as evidence of a pass. The checks are shallow on purpose and the README says so |
+| Every evidence item must carry at least one `expect` check (a JSON pointer equals a value, or a file contains a string), and a test requires each item's checks to reject every other evidence file | Existence and hash only, which is what the first version allowed for most design items | The cross-vendor review showed that an item with no expectation accepted any file at its path. Redirecting SA-CRYPTO to SECURITY.md was collected without error. The checks are still shallow on purpose and the README says so |
 | Cheap re-runs are four commands that only compare. Everything else is hashed | Re-run each repository's `demo.py` | The machine had about 2 GB of free memory. Trivy, Checkov and Terraform were ruled out. What is run and what is only hashed is recorded in `controls/sources.yaml` and in `evidence/collection.json` |
 | A re-run uses the evidence repository's own `.venv` when it has one | This repository's interpreter | A repository's check needs that repository's dependencies. Found the hard way, see section 4 |
 | A re-run happens only on a clean checkout of the pinned commit | Run on whatever is there | Otherwise the result would describe different code from the evidence that was hashed |
@@ -47,7 +48,7 @@ equivalent to a compliance platform. It says which small part is reproduced.
 | `demo.py` runs the negative controls every time | Tests only | The README states how many were rejected. That number has to come from a run |
 | The sibling repositories are located by folder name under a configurable root | Absolute paths. Git submodules | No absolute path is committed. Submodules would need the repositories published first |
 | The threat model repository is listed as pending, with no evidence | Wait for it. Leave it out silently | It held no commit when evidence was collected. A pending entry makes the absence visible and the later change small |
-| Criteria ids are checked against published copies of the document, and the paraphrases are this repository's own | Copy the criteria text | The text belongs to the AICPA. A test fails if the criteria file contains the phrasing the official criteria use |
+| The exact published id set is frozen in `controls/published-ids.txt` with its source, and its SHA-256 is recorded in `soc2map/model.py`. `criteria.yaml` must hold exactly that set. The paraphrases are this repository's own | A count of ids. Copy the criteria text | The cross-vendor review showed that a count let CC6.99 replace CC6.8 unnoticed. The text belongs to the AICPA. A test fails if the criteria file contains the phrasing the official criteria use |
 | CI installs actionlint by URL and SHA-256 | A third-party lint action | Same approach as the sibling repositories. The checksum was read from the release's published checksum file on 2026-11-16 |
 
 Dependencies and tools:
@@ -122,6 +123,81 @@ Real failures from this run, in the order they happened.
    orchestrator checked the section against the pasted text after the build
    and rewrote it to quote the advice directly.
 
+Caught by the cross-vendor review (an independent review by a model from
+another vendor, run by the orchestrating agent after the first build). Each
+was reproduced here before it was fixed; the before and after are recorded.
+
+11. **Evidence strength was promoted from any cited report to the whole
+    control.** `render.py` took the strongest type among a control's evidence
+    items, so a report that ran once anywhere made the control "one observed
+    run". CTL-15 counted as observed although its report only inspects
+    unpublished disclosure files, and CTL-18 although its report inspects
+    mocked infrastructure. The README said 17 of 18 controls had an observed
+    run. Fixed by splitting runs into `check-run` and `control-run`, judging
+    them per control through `exercises`, and recording `why_type` for every
+    run. Now 3 controls are observed executing once (CTL-03, CTL-04, CTL-07),
+    14 have a check of the design that ran once, and 1 is design only.
+    Regression: `test_a_check_of_the_design_is_not_counted_as_the_control_running`.
+12. **A criterion id that does not exist could enter the valid list.** The
+    registry was checked only by count. Renaming CC6.8 to CC6.99 in
+    `criteria.yaml` and in the control that cites it passed validation,
+    collection, all seven negative controls and the positive control
+    (reproduced: `ok True`, no errors). Fixed with the frozen published id
+    set and its recorded hash. Regressions: the `corrupted-registry` negative
+    fixture (rejected with `criteria-registry-altered`),
+    `test_renaming_one_criterion_is_rejected_although_the_count_is_unchanged`,
+    `test_editing_the_frozen_list_without_the_recorded_hash_is_rejected`.
+13. **CTL-04 overstated the vulnerability threshold.** It said a HIGH or
+    CRITICAL finding fails the build. At the pinned commit the policy sets
+    `unfixed = "report"`, so a HIGH or CRITICAL with no published fix is only
+    reported. It also fails Bandit findings at MEDIUM, and allows exceptions
+    and one path exclusion. Fixed by stating the threshold and its bypasses
+    as they are at the pin, and by quoting the `unfixed` line in SP-POLICY's
+    expectations, so a new pin with a different setting fails collection until
+    the statement is updated. Regressions:
+    `test_ctl04_states_the_threshold_that_the_policy_expectation_pins`,
+    `test_ctl04_statement_matches_the_policy_at_the_pinned_commit`.
+14. **The Privacy note and two paraphrases went too far.** This one is partly
+    the orchestrating agent's error. The README sentence saying anonymizing
+    test data "is not evidence against the Privacy criteria" was written by
+    the orchestrator in its rewrite of that section. The sentence above it,
+    saying a repository "cannot show Privacy", was the builder's. Repository
+    artifacts can be design evidence for privacy controls, and the 2022
+    criteria document lists anonymization among disposal methods in a point
+    of focus under P4.3. The README now says Privacy is out of scope here
+    because nothing processes personal information. Separately, the builder's
+    paraphrase of P2.1 dropped the condition on explicit consent ("where it is
+    required"), and the paraphrase of P6.1 dropped "explicit". Both were
+    rewritten, still in this repository's own words, after reading the 2022
+    document.
+15. **Existing but irrelevant evidence was accepted.** An item with no
+    expectation passed for any file at its path. Redirecting SA-CRYPTO to
+    `SECURITY.md` was collected without error (reproduced). Fixed by
+    requiring an expectation on every item (19 items gained one) and by a
+    test that each item's expectations reject every other evidence file. The
+    diagram said the collector checks that a "report says what the map
+    claims", which was more than it does. It now says "listed strings and JSON
+    values present". Regressions: the `irrelevant-file` negative fixture
+    (rejected with `expectation-failed`),
+    `test_negative_control_an_existing_but_unrelated_file_is_rejected`,
+    `test_each_items_expectations_reject_every_other_evidence_file`.
+16. **The recollection test compared states it should not have.** It compared
+    a fresh collection with the committed one, including whether each
+    evidence repository was clean and at its pin. That legitimately differs
+    while the repositories are being edited, and the test failed then
+    (reproduced: `sources` among the changed keys). Fixed by comparing two
+    collections taken back to back under the same state. Regression: the same
+    test, `test_recollecting_on_another_day_changes_only_the_collection_record`,
+    now requires exactly one changed key, `collected_on`.
+
+Found while fixing those:
+
+17. **One expectation from the first build was too weak.** The new
+    cross-file test failed at once on CB-TAG-RULE. Its only expectation was
+    the word `DataClassification`, which three other evidence files also
+    contain. It now requires the rule's id and its `tags.DataClassification`
+    attribute.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"
@@ -130,12 +206,15 @@ means the four evidence repositories are in the parent folder.
 | README claim | How to check it |
 |---|---|
 | Every number in "The map in numbers" and "Gaps" | `python demo.py --check` regenerates both blocks from `controls/*.yaml`, `evidence/manifest.json` and a fresh negative-control run, and fails if the README differs. Raw values: `python demo.py --json` |
-| The README says "four" evidence repositories and "three" evidence types | `python -m pytest -q tests/test_readme.py` |
+| The README says "four" evidence repositories and "four" evidence types | `python -m pytest -q tests/test_readme.py` |
 | The real map is valid, and every criterion is mapped or listed as a gap | `python -m pytest -q tests/test_model.py` |
-| The criteria list has 61 ids in the published structure, and none of the official phrasing | `python -m pytest -q tests/test_model.py tests/test_hygiene.py` |
+| The criteria registry is exactly the frozen published id set, and holds none of the official phrasing | `python -m pytest -q tests/test_model.py tests/test_hygiene.py`, and the `corrupted-registry` negative fixture |
 | Each negative control is rejected for the stated reason and no other | `python -m pytest -q tests/test_negative_controls.py`, or the "Negative controls" section of `python demo.py` |
 | Evidence hashes match the manifest | Side by side: `python demo.py --check --strict`. Each repository line must read "N of N items match the manifest" |
 | A tampered hash, a stale report, an edited README number, a moved pin and a broken map are each rejected | `python -m pytest -q tests/test_cli.py` |
+| Only 3 controls are counted as observed executing, and each run says why it has its type | `python -m pytest -q tests/test_model.py -k "check_of_the_design or every_run_says"`, and the last table of `reports/matrix.md` |
+| Every evidence item's expectations tie it to its own file | `python -m pytest -q tests/test_cli.py -k "unrelated_file or reject_every_other"` (needs side by side) |
+| CTL-04 states the threshold in the pinned policy | `python -m pytest -q tests/test_cli.py -k ctl04` |
 | Recollecting on another day changes only the collection record | `python -m pytest -q tests/test_cli.py -k recollecting` (needs side by side) |
 | The four cheap re-runs passed in the last collection | `evidence/collection.json`, written by `python demo.py --collect --rerun` |
 | No date in generated reports or the manifest | `python -m pytest -q tests/test_cli.py -k no_date` |
@@ -144,26 +223,31 @@ means the four evidence repositories are in the parent folder.
 
 What was checked outside the code, on 2026-11-16:
 
-- **Criterion ids.** The official download page,
+- **Criterion ids, against the 2022 document.** Read on 2026-11-16 from
+  <https://assets.ctfassets.net/rb9cdnjh59cm/5jT1narHNQNzt4JGlkd1gr/248661d08e42531329d147782a6f8854/Trust-services-criteria.pdf>,
+  the source the cross-vendor reviewer used. It is the AICPA's TSP Section
+  100, "2017 Trust Services Criteria for Security, Availability, Processing
+  Integrity, Confidentiality, and Privacy (With Revised Points of Focus -
+  2022)", 75 pages, SHA-256
+  `23a099dd1dc273b7a45fda2351f376344c33fcb2911d586036c0e0d631b8ad69`. The ids
+  were extracted by script: 61 criteria plus eight privacy section headings
+  (P1.0 to P8.0), which are left out. That set is frozen in
+  `controls/published-ids.txt`. The P2.1, P6.1 and P4.3 wording behind
+  section 4, entry 14 was read there.
+- **Criterion ids, earlier cross-checks.** The AICPA's own download page,
   <https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022>,
-  was opened. It names the document and says an account is needed to download
-  it. No account was created, so **the 2022 document itself was not read**.
-  The ids were checked two other ways. First, against the text of a publicly
-  hosted copy of the same document's earlier edition (TSP Section 100, 2017
-  Trust Services Criteria, "Includes March 2020 updates", 63 pages, from
-  `arpio.io/wp-content/uploads/2020/08/trust-services-criteria.pdf`), from
-  which the ids were extracted by script and each criterion's opening words
-  were read to check the paraphrases. Second, against the Secure Controls
-  Framework mapping of the 2022 document
-  (`content.securecontrolsframework.com/strm/scf-strm-general-aicpa-tsc-2017.pdf`,
-  version 2026.3). Both give the same 61 criterion ids plus eight privacy
-  section headings (P1.0 to P8.0), which are headings and are left out.
-- **That the 2022 revision changed only the points of focus.** Read in a CPA
-  firm's article, <https://aafcpa.com/2023/07/21/soc-report-2022-revised-points-of-focus/>,
-  which says the categories and criteria from 2017 did not change. Not read
-  in an AICPA document.
+  needs an account, and none was created. Before the 2022 copy above was
+  found, the ids were checked against a publicly hosted copy of the March
+  2020 edition (TSP Section 100, 63 pages) and against the Secure Controls
+  Framework mapping of the 2022 document (version 2026.3). Both give the same
+  61 ids.
+- **That the 2022 revision changed only the points of focus.** The notice to
+  readers in the 2022 document says the changes to the points of focus do
+  not alter the criteria. A CPA firm's article,
+  <https://aafcpa.com/2023/07/21/soc-report-2022-revised-points-of-focus/>,
+  says the same.
 - **"Categories", and the common criteria applying to all five.** Read in the
-  March 2020 copy above. That "principles" is the older name is from the
+  March 2020 copy and in the 2022 document. That "principles" is the older name is from the
   agent's memory and was not checked against a source today.
 - **Vanta.** The pages and what each showed are in the README. Fetched with a
   tool that converts a page to text and answers questions about it, so the
@@ -204,8 +288,12 @@ Not verified:
 - The mappings were not reviewed by anyone with audit experience, or by the
   owner.
 - The paraphrases were checked against each criterion's opening sentence in
-  the March 2020 copy, not against the 2022 document, and not against the
-  points of focus.
+  the March 2020 copy. The 2022 document says the criteria did not change.
+  Only P2.1 and P6.1 were re-read in the 2022 document, after the review
+  found them wrong. None was checked against the points of focus.
+- Which runs execute a control and which only check its design (`why_type`
+  in the map) is this agent's judgement, made once per evidence item. It has
+  not been reviewed by anyone with audit experience.
 - The collector reads what the evidence repositories committed. It did not
   re-run their scanners, Terraform or test suites, so it cannot say their
   reports are still reproducible. See `hashed_only` in `controls/sources.yaml`.
