@@ -1,0 +1,19 @@
+# Negative control for tests/test_workflow.py. Never runs: it is not under
+# .github/workflows. Every rule the pin check enforces is broken here once.
+name: loose
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      - run: echo "${{ github.event.pull_request.title }}"

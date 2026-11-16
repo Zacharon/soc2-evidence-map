@@ -1,0 +1,59 @@
+# Tests and offline checks.
+#
+# The evidence repositories are separate repositories and are not checked out
+# here, so this workflow does NOT re-hash the evidence. It checks that the
+# control map is valid, that the committed manifest and reports match it, and
+# that every negative control is rejected. Re-verifying the hashes needs the
+# evidence repositories side by side: see "Run it" in the README.
+#
+# Third-party actions are pinned to full commit ids, looked up with
+# `gh api repos/OWNER/REPO/git/ref/tags/TAG` on 2026-11-16.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: tests and offline checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies (hash-checked)
+        run: python -m pip install --require-hashes -r requirements.txt
+
+      - name: Install actionlint (SHA-256 verified)
+        env:
+          ACTIONLINT_URL: https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/actionlint.tar.gz" "$ACTIONLINT_URL"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/bin" actionlint
+          echo "ACTIONLINT_BIN=$RUNNER_TEMP/bin/actionlint" >> "$GITHUB_ENV"
+
+      - name: Tests (includes the workflow lint and every negative control)
+        run: python -m pytest -q
+
+      - name: Offline checks (map, manifest, reports and README agree)
+        run: python demo.py --check

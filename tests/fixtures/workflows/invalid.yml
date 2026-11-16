@@ -1,0 +1,12 @@
+# Negative control for actionlint. Never runs: it is not under .github/workflows.
+# `github.not_a_real_property` is not a property of the github context, and the
+# job has no steps.
+name: invalid
+
+on: push
+
+jobs:
+  broken:
+    runs-on: ubuntu-latest
+    env:
+      VALUE: ${{ github.not_a_real_property }}
