@@ -1,0 +1,282 @@
+{
+  "controls": 18,
+  "evidence_items": {
+    "total": 35,
+    "design": 28,
+    "single-run": 7,
+    "operating": 0
+  },
+  "evidence_by_repository": {
+    "secure-pipeline": {
+      "total": 8,
+      "design": 6,
+      "single-run": 2,
+      "operating": 0
+    },
+    "cloud-baseline": {
+      "total": 9,
+      "design": 8,
+      "single-run": 1,
+      "operating": 0
+    },
+    "vuln-fix-log": {
+      "total": 5,
+      "design": 2,
+      "single-run": 3,
+      "operating": 0
+    },
+    "secure-app": {
+      "total": 13,
+      "design": 12,
+      "single-run": 1,
+      "operating": 0
+    }
+  },
+  "criteria": {
+    "valid_ids": 61,
+    "supported": 13,
+    "no_evidence": 48
+  },
+  "in_scope": {
+    "categories": [
+      "Security",
+      "Availability",
+      "Confidentiality"
+    ],
+    "criteria": 38,
+    "supported": 13,
+    "no_evidence": 25
+  },
+  "categories": {
+    "security": {
+      "name": "Security",
+      "in_scope": true,
+      "criteria": 33,
+      "supported": [
+        "CC2.3",
+        "CC3.2",
+        "CC6.1",
+        "CC6.3",
+        "CC6.6",
+        "CC6.7",
+        "CC6.8",
+        "CC7.1",
+        "CC7.2",
+        "CC8.1"
+      ],
+      "no_evidence": [
+        "CC1.1",
+        "CC1.2",
+        "CC1.3",
+        "CC1.4",
+        "CC1.5",
+        "CC2.1",
+        "CC2.2",
+        "CC3.1",
+        "CC3.3",
+        "CC3.4",
+        "CC4.1",
+        "CC4.2",
+        "CC5.1",
+        "CC5.2",
+        "CC5.3",
+        "CC6.2",
+        "CC6.4",
+        "CC6.5",
+        "CC7.3",
+        "CC7.4",
+        "CC7.5",
+        "CC9.1",
+        "CC9.2"
+      ]
+    },
+    "availability": {
+      "name": "Availability",
+      "in_scope": true,
+      "criteria": 3,
+      "supported": [
+        "A1.2"
+      ],
+      "no_evidence": [
+        "A1.1",
+        "A1.3"
+      ]
+    },
+    "confidentiality": {
+      "name": "Confidentiality",
+      "in_scope": true,
+      "criteria": 2,
+      "supported": [
+        "C1.1",
+        "C1.2"
+      ],
+      "no_evidence": []
+    },
+    "processing_integrity": {
+      "name": "Processing Integrity",
+      "in_scope": false,
+      "criteria": 5,
+      "supported": [],
+      "no_evidence": [
+        "PI1.1",
+        "PI1.2",
+        "PI1.3",
+        "PI1.4",
+        "PI1.5"
+      ]
+    },
+    "privacy": {
+      "name": "Privacy",
+      "in_scope": false,
+      "criteria": 18,
+      "supported": [],
+      "no_evidence": [
+        "P1.1",
+        "P2.1",
+        "P3.1",
+        "P3.2",
+        "P4.1",
+        "P4.2",
+        "P4.3",
+        "P5.1",
+        "P5.2",
+        "P6.1",
+        "P6.2",
+        "P6.3",
+        "P6.4",
+        "P6.5",
+        "P6.6",
+        "P6.7",
+        "P7.1",
+        "P8.1"
+      ]
+    }
+  },
+  "controls_by_strongest_evidence": {
+    "design": [
+      "CTL-13"
+    ],
+    "single-run": [
+      "CTL-01",
+      "CTL-02",
+      "CTL-03",
+      "CTL-04",
+      "CTL-05",
+      "CTL-06",
+      "CTL-07",
+      "CTL-08",
+      "CTL-09",
+      "CTL-10",
+      "CTL-11",
+      "CTL-12",
+      "CTL-14",
+      "CTL-15",
+      "CTL-16",
+      "CTL-17",
+      "CTL-18"
+    ],
+    "operating": []
+  },
+  "criteria_without_evidence_by_reach": {
+    "needs-organization": 20,
+    "needs-running-system": 5,
+    "category-not-in-scope": 23
+  },
+  "out_of_reach_items": 8,
+  "sources": {
+    "secure-pipeline": "7328499ab2f8c0bb4acd69ecd85714d0eb34160d",
+    "cloud-baseline": "3c838448b6ce3525f6a3b7908d4ef4e16c4a70d1",
+    "vuln-fix-log": "21f37c52a7b2d4bd8722793101a94198a0d49bda",
+    "secure-app": "17885e636ee1e4370f425a50518b73b4178d8064"
+  },
+  "pending_sources": [
+    "threat-models"
+  ],
+  "manifest_entries": 35,
+  "negative_controls": {
+    "total": 7,
+    "rejected": 7,
+    "positive_control_accepted": true,
+    "ok": true,
+    "cases": [
+      {
+        "case": "control-without-evidence",
+        "claim": "A control with no evidence item is rejected.",
+        "must_be_rejected_with": "no-evidence",
+        "reported": [
+          "no-evidence"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "dangling-pointer",
+        "claim": "An evidence pointer to a file that is not in the repository at the pinned commit is rejected.",
+        "must_be_rejected_with": "dangling-evidence",
+        "reported": [
+          "dangling-evidence"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "evidence-says-otherwise",
+        "claim": "An evidence file that does not say what the map claims it says is rejected.",
+        "must_be_rejected_with": "expectation-failed",
+        "reported": [
+          "expectation-failed"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "good",
+        "claim": "A map with no defect is accepted. This is the positive control for the fixtures below.",
+        "must_be_rejected_with": null,
+        "reported": [],
+        "result": "accepted",
+        "ok": true
+      },
+      {
+        "case": "operating-without-period",
+        "claim": "Evidence labelled as operating over a period, with no period and no population, is rejected.",
+        "must_be_rejected_with": "operating-without-period",
+        "reported": [
+          "operating-without-period"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "tampered-evidence",
+        "claim": "An evidence file whose content no longer matches the hash recorded in the manifest is rejected.",
+        "must_be_rejected_with": "hash-mismatch",
+        "reported": [
+          "hash-mismatch"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "unaccounted-criterion",
+        "claim": "A map that silently leaves criteria out, neither supported nor listed as a gap, is rejected.",
+        "must_be_rejected_with": "unaccounted-criterion",
+        "reported": [
+          "unaccounted-criterion"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "unknown-criterion",
+        "claim": "A control that cites a criterion id that does not exist is rejected.",
+        "must_be_rejected_with": "unknown-criterion",
+        "reported": [
+          "unknown-criterion"
+        ],
+        "result": "rejected",
+        "ok": true
+      }
+    ]
+  }
+}
