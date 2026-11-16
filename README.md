@@ -1,0 +1,403 @@
+# soc2-evidence-map
+
+A machine-checked map from SOC 2 Trust Services Criteria to concrete evidence
+in four other repositories, a collector that hashes that evidence at pinned
+commits, and a generated report of everything a real audit would need that a
+repository cannot supply.
+
+> **This is not an audit, a readiness assessment or assurance.** SOC 2 is a
+> report in which a CPA firm gives its opinion on a service organization's
+> controls. It is not a property a repository can have, so nothing here is
+> "SOC 2 compliant" and nothing here could be. A mapping in this repository
+> means "this evidence supports part of that criterion", never "this criterion
+> is met".
+
+> **Status: not yet run on GitHub.** This repository has not been pushed, so
+> the workflow in `.github/workflows/ci.yml` has never run. It was linted
+> locally with actionlint. There is no status badge because there is no run to
+> report.
+
+This repository was written by an AI agent (Claude) under the direction of the
+repository owner. [DIRECTION.md](DIRECTION.md) records the brief, each
+decision, what the AI got wrong, and the command behind every claim. The
+fixtures under `tests/fixtures/` are synthetic. The evidence files this map
+points at are the committed outputs of the four repositories below, whose own
+keys, data and findings are synthetic too.
+
+## SOC 2 in one paragraph
+
+A service organization describes its system and asserts that its controls meet
+the Trust Services Criteria. An independent CPA firm examines that and issues
+a report with its opinion. The criteria come in five categories: Security,
+Availability, Processing Integrity, Confidentiality and Privacy. They do not
+have equal standing. The Security criteria are the "common criteria" (CC1 to
+CC9), and they are part of every category, so every SOC 2 report covers them.
+That is why Security is called the required category. The other four are
+added only when the organization's commitments to its customers call for them.
+A Type 1 report gives an opinion on whether the controls were suitably
+designed at a point in time. A Type 2 report also covers whether they operated
+effectively throughout a period. The criteria text belongs to the AICPA and is
+not reproduced here: [`controls/criteria.yaml`](controls/criteria.yaml) holds
+the ids with this repository's own paraphrases and a pointer to the
+[official document](https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022).
+
+## What is here
+
+The usual version of this project is a table that says "encryption maps to
+Confidentiality". This one starts from what an auditor asks for: a control,
+the criterion it supports, and dated evidence that the control ran.
+
+```mermaid
+flowchart TD
+    crit[("controls/criteria.yaml<br/>every valid criterion id,<br/>paraphrased")]
+    map[("controls/control-map.yaml<br/>control -> criteria -> evidence ids<br/>+ what an auditor still needs<br/>+ criteria with no evidence")]
+    pins[("controls/sources.yaml<br/>one pinned commit per repository")]
+
+    subgraph repos["Evidence repositories (read-only, side by side)"]
+        r1["secure-pipeline"]
+        r2["cloud-baseline"]
+        r3["vuln-fix-log"]
+        r4["secure-app"]
+    end
+
+    crit --> val
+    map --> val
+    pins --> val
+    val{"Validate<br/>unknown id? control with no evidence?<br/>criterion left unaccounted for?"}
+    val -- "any problem" --> stop["Rejected, exit 1"]
+    val -- "clean" --> col
+
+    repos -- "git cat-file blob PIN:PATH" --> col
+    col["Collect or verify<br/>file exists at the pin?<br/>SHA-256 matches the manifest?<br/>report says what the map claims?"]
+    col -- "missing file, hash mismatch,<br/>unmet expectation" --> stop
+    col --> man[("evidence/manifest.json<br/>commit + SHA-256 per file")]
+    col --> rec[("evidence/collection.json<br/>the collection date, cheap re-runs")]
+
+    man --> ren["Render"]
+    map --> ren
+    ren --> matrix["reports/matrix.md"]
+    ren --> gaps["reports/gaps.md"]
+    ren --> tables["README tables below"]
+
+    fix[("tests/fixtures/negative<br/>maps with one planted defect")] -- "each must be rejected" --> val
+```
+
+- [`controls/control-map.yaml`](controls/control-map.yaml): the map.
+  Each control has a statement, the criterion ids it supports, evidence items,
+  what an auditor would still need, and what would turn it into period
+  evidence. It also lists every criterion that has no evidence, with the reason.
+- [`controls/sources.yaml`](controls/sources.yaml): the four evidence
+  repositories, the commit each is pinned at, what each one says it has not
+  verified, and the cheap commands that re-check it.
+- `soc2map/`, `demo.py`: the validator, the collector and the report writer.
+- [`evidence/manifest.json`](evidence/manifest.json): commit id and SHA-256 of
+  every evidence file, as collected.
+- [`reports/matrix.md`](reports/matrix.md) and
+  [`reports/gaps.md`](reports/gaps.md): generated, committed, readable without
+  running anything.
+
+## The map in numbers
+
+<!-- BEGIN GENERATED: summary -->
+Generated by `python demo.py`. Do not edit by hand.
+
+| Measure | Value |
+|---|---|
+| Controls in the map | 18 |
+| Evidence items (distinct files) | 35 |
+| Evidence items typed design | 28 |
+| Evidence items typed single-run | 7 |
+| Evidence items typed operating (over a period) | 0 |
+| Valid criteria ids | 61 |
+| Criteria with some evidence | 13 |
+| Criteria with no evidence | 48 |
+| Criteria in scope | 38 (Security, Availability, Confidentiality) |
+| In scope with some evidence | 13 |
+| In scope with no evidence | 25 |
+| Controls whose best evidence is design only | 1 |
+| Controls whose best evidence is one observed run | 17 |
+| Controls with operating evidence | 0 |
+| Negative controls rejected | 7 of 7 |
+
+Coverage by category:
+
+| Category | In scope here | Criteria | With some evidence | Which |
+|---|---|---|---|---|
+| Security | yes | 33 | 10 | CC2.3, CC3.2, CC6.1, CC6.3, CC6.6, CC6.7, CC6.8, CC7.1, CC7.2, CC8.1 |
+| Availability | yes | 3 | 1 | A1.2 |
+| Confidentiality | yes | 2 | 2 | C1.1, C1.2 |
+| Processing Integrity | no | 5 | 0 | none |
+| Privacy | no | 18 | 0 | none |
+
+Evidence by repository:
+
+| Repository | Pinned commit | Design | Single-run | Operating |
+|---|---|---|---|---|
+| `secure-pipeline` | `7328499ab2` | 6 | 2 | 0 |
+| `cloud-baseline` | `3c838448b6` | 8 | 1 | 0 |
+| `vuln-fix-log` | `21f37c52a7` | 2 | 3 | 0 |
+| `secure-app` | `17885e636e` | 12 | 1 | 0 |
+
+Evidence was last collected on 2026-11-16. 4 of 4 cheap re-run commands passed in that collection.
+
+Not yet included: `threat-models`.
+<!-- END GENERATED: summary -->
+
+Evidence comes in three types, and the map says which each item is:
+
+| Type | Meaning | What it can support |
+|---|---|---|
+| `design` | A file that defines the control: configuration, policy, code, a document | That the control was designed, as in a Type 1 report |
+| `single-run` | A committed report from one run of the control | That the control can work. One observation |
+| `operating` | Records that the control ran throughout a period, with the population they cover | Operating effectiveness, as in a Type 2 report |
+
+There is no `operating` evidence here, and the collector refuses that label
+unless the item states its period and population. Each control in the map has
+a `to_period_evidence` line saying what would have to exist: in most cases
+the retained pull request and workflow run history, once the repositories are
+pushed and the gates have run for some months.
+
+One control, as it appears in the matrix:
+
+> **CTL-01: Merge gate.** A change reaches the default branch only through a
+> pull request whose required security checks have passed. Supports part of
+> CC8.1. Evidence: the branch ruleset (design, committed but not applied), the
+> workflow (design, never run on GitHub), one local gate run and one local
+> negative-control run (single-run). An auditor would still need the ruleset
+> exported from live settings, the population of merged changes with a sample,
+> approval by someone other than the author, and the emergency change path.
+
+## Gaps
+
+This is the page to read: [`reports/gaps.md`](reports/gaps.md). Summary:
+
+<!-- BEGIN GENERATED: gaps -->
+Generated by `python demo.py`. Do not edit by hand.
+
+Of the 38 criteria in scope, 25 have no evidence at all. Of all 61 criteria, 48 have none.
+
+| Criteria with no evidence | Count | Why not | Reason |
+|---|---|---|---|
+| CC1.1 to CC1.5 | 5 | Needs an organization | Integrity, board oversight, structure, competence and accountability are properties of an organization and its people. There is no organization here, only repositories. |
+| CC2.1, CC2.2 | 2 | Needs an organization | These are about information flowing to the people who run controls, and about telling staff their responsibilities. A repository has no staff. |
+| CC3.1, CC3.3, CC3.4 | 3 | Needs an organization | Stating objectives, considering fraud and assessing business change are management activities. A threat model for one application does not cover them. |
+| CC4.1, CC4.2 | 2 | Needs an organization | This is management checking its own controls and reporting deficiencies. The negative controls in these repositories test a gate, which is narrower. |
+| CC5.1 to CC5.3 | 3 | Needs an organization | These ask how the organization selects controls against its risks and deploys them through policy. The repositories contain controls, not the selection process or the policies. |
+| CC6.2 | 1 | Needs an organization | Registering, authorizing and removing accounts needs a population of people and accounts. No identity provider or account list exists here. |
+| CC6.4, CC6.5 | 2 | Needs an organization | Physical access and disposal of physical media cannot be shown by source code. |
+| CC7.3 to CC7.5 | 3 | Needs a running system | Evaluating events, responding to incidents and recovering need events and incidents, or at least a rehearsal. Nothing is deployed, so nothing has happened. |
+| CC9.1 | 1 | Needs an organization | Mitigating business disruption is continuity planning and insurance, which belong to an organization. |
+| CC9.2 | 1 | Needs an organization | Vendor management means assessing the companies relied on. Pinning a third-party action to a commit id controls what code runs. It does not assess the vendor. |
+| A1.1, A1.3 | 2 | Needs a running system | Capacity monitoring and recovery testing need something running and something to restore. Nothing has been deployed or restored. |
+| PI1.1 to PI1.5 | 5 | Category not in scope | These are judged against documented specifications of what a system processes for its customers. Input validation and passing tests exist here, but there are no customers and no processing commitments to judge them against. |
+| P1.1, P2.1, P3.1, P3.2, P4.1 to P4.3, P5.1, P5.2, P6.1 to P6.7, P7.1, P8.1 | 18 | Category not in scope | Privacy criteria cover notice, consent, collection, use, access, disclosure, quality and complaints for personal information. Nothing here collects personal information, and the secret application is designed to have no accounts. Avoiding collection is a design choice, not evidence of a privacy program. |
+
+- Controls with design-only evidence: 1. CTL-13 (Logs are produced for later monitoring).
+- Controls whose best evidence is one observed run: 17 of 18.
+- Controls with evidence of operating over a period: 0 of 18.
+- Things no repository can supply, listed in the gap report: 8.
+<!-- END GENERATED: gaps -->
+
+The gap report also carries each evidence repository's own "not verified"
+statements, because they bound every row of the matrix: no workflow has run
+on GitHub, the branch ruleset is not applied, nothing has been applied to a
+cloud account, and the application is not deployed.
+
+## What the collector rejects
+
+A collector that accepts the real map has shown little. Each folder under
+[`tests/fixtures/negative/`](tests/fixtures/negative/) holds a map with one
+planted defect, and `python demo.py` runs every one through the real pipeline
+against a throwaway git repository. A case counts only if the expected problem
+is reported and no other error is.
+
+| Fixture | Planted defect | Must be rejected with |
+|---|---|---|
+| `dangling-pointer` | Evidence path that does not exist at the pinned commit | `dangling-evidence` |
+| `unknown-criterion` | A control cites `CC6.9`, which is not a criterion | `unknown-criterion` |
+| `control-without-evidence` | A control with a claim and no evidence | `no-evidence` |
+| `tampered-evidence` | A report edited after its hash was recorded | `hash-mismatch` |
+| `operating-without-period` | Evidence labelled as operating, with no period or population | `operating-without-period` |
+| `unaccounted-criterion` | Criteria silently left out of the map | `unaccounted-criterion` |
+| `evidence-says-otherwise` | The map says the report reads CAUGHT. It reads PASS | `expectation-failed` |
+| `good` | None. The positive control | accepted with no error |
+
+The observed result is in the table under "The map in numbers", and per case
+in [`reports/summary.json`](reports/summary.json).
+
+## Compliance automation platforms, and Vanta
+
+A compliance automation platform sits between an organization's systems and
+its auditor. In general terms it does four things:
+
+1. **Integrations.** It connects to the cloud account, the identity provider,
+   the code host, HR and device management through their APIs, and reads how
+   they are configured and who has access.
+2. **Continuous tests.** It runs checks against that data on a schedule, for
+   example "every storage bucket blocks public access" or "every account has
+   a second factor", and flags the ones that fail.
+3. **Evidence collection.** It keeps the dated results, along with policies
+   and other documents, filed against the criteria of a framework.
+4. **Auditor access.** The audit firm gets a view from which to pull evidence
+   and choose samples.
+
+This repository reproduces a small part of the third item by hand, and a hint
+of the second:
+
+| A platform | This repository |
+|---|---|
+| Reads live systems through integrations | Reads committed files in four git repositories. Nothing live exists to read |
+| Tests run continuously | Checks run when someone runs `python demo.py` |
+| Evidence is dated and accumulates over a period | One collection, one date. No period |
+| Covers people, devices, vendors and policies | Covers none of them |
+| Auditor workspace, and an audit at the end | No auditor and no audit |
+| Framework content licensed and maintained | Criterion ids with one-line paraphrases |
+
+It is not an equivalent and is not meant to look like one. It shows the shape
+of the work: a control, a criterion, a pointer to evidence, a hash, a date, and
+an honest list of what is missing.
+
+**The Vanta trial.** The advice this portfolio was built from suggests using a
+Vanta free trial. What Vanta's public site showed on 2026-11-16:
+
+- <https://www.vanta.com/> and <https://www.vanta.com/pricing>: the calls to
+  action that were read are "Get a demo" and "Get personalized pricing". No
+  prices are shown and no trial link was found on either page. The pricing page
+  is long and only its first part was read.
+- <https://www.vanta.com/trial-sign-up>: a page headed "Start your free 7-day
+  Vanta trial", reached by web search, not from the pages above. It is a form.
+  The page says the trial covers the SOC 2 and ISO 27001 frameworks and Access
+  Reviews, that credentials arrive by email within an hour, that signing up
+  means agreeing to connect a cloud provider and an identity provider, and
+  that you are then sent to book a meeting with a representative.
+- <https://www.vanta.com/trial-sign-up-ent>: a second page headed "Start your
+  free 14 day Vanta trial", listing compliance, Trust Center and vendor risk
+  management.
+
+So a trial is advertised, behind a form, and it expects real cloud and
+identity accounts to connect to. The form was not submitted, so who is
+accepted, and whether a personal address is enough, is unknown. This
+repository does not use Vanta. Opening an account is the owner's decision, and
+there is no cloud account or identity provider here for it to read.
+
+## One correction to the advice this was built from
+
+As summarized to the agent that built this, the advice describes five SOC 2
+"principles" of equal standing and suggests a repository project can show all
+five. Three things are off:
+
+- The current criteria document calls them categories. "Principles" is the
+  older name.
+- They are not equal. The common criteria apply to every report. The other
+  four categories are optional (see the paragraph near the top).
+- A repository can show design evidence for parts of Security, and here a
+  little of Confidentiality and Availability. It cannot show Privacy. Those
+  criteria are about notice, consent, access requests and disclosure of
+  personal information, and they need an organization that collects personal
+  information from real people. None of that exists here, and the map says so
+  instead of stretching a mapping to fill the row.
+
+## Run it
+
+Needs Python 3.11 or newer and git.
+
+```
+python -m venv .venv
+.venv/Scripts/python -m pip install --require-hashes -r requirements.txt    # Windows
+.venv/bin/python -m pip install --require-hashes -r requirements.txt        # Linux, macOS
+
+python demo.py            # validate, verify, run the negative controls, rewrite reports if they changed
+python demo.py --json     # the same result as JSON
+python demo.py --check    # write nothing; fail if a committed report or this README is stale
+python -m pytest -q
+```
+
+On its own, this repository cannot re-hash the evidence, because the evidence
+lives in four other repositories. `python demo.py` then says so, skips that
+step, and still checks the map, the manifest, the reports and the negative
+controls against each other. That is what CI does.
+
+To re-verify the hashes, put the evidence repositories side by side with this
+one (the default), or say where they are:
+
+```
+python demo.py --sources-root path/to/folder
+python demo.py --source secure-app=path/to/secure-app
+python demo.py --collect --rerun      # re-read the evidence, rewrite the manifest, run the cheap re-checks
+```
+
+`--collect` reads every evidence file from git at the commit pinned in
+`controls/sources.yaml` and records its SHA-256. `--rerun` also runs the cheap
+check commands listed there, inside each repository, and only when that
+repository is a clean checkout of its pin. Reruns do not churn: the only field
+that depends on the calendar is `collected_on` in
+[`evidence/collection.json`](evidence/collection.json).
+
+Exit codes: 0 accepted, 1 something was rejected, 2 the command could not run.
+`--strict` turns warnings (an absent repository, a repository whose HEAD has
+moved past its pin) into failures. `make demo`, `make check` and `make test`
+are thin wrappers.
+
+## Known limits
+
+- **A hash proves a file has not changed. It does not prove the file is true.**
+  The evidence files were written by the same party that wrote this map, and
+  no independent person has inspected any of it.
+- **The evidence is thin by nature.** Most items are design evidence, the rest
+  are single local runs, and none covers a period. No workflow in any of the
+  five repositories has run on GitHub.
+- **Mappings are judgement.** Which criterion a control supports was decided
+  by an AI agent reading the criteria, not by an auditor. A practitioner might
+  map differently, and would test against the points of focus, which this
+  repository does not use.
+- **The criteria paraphrases are not the criteria.** The ids were checked
+  against published copies of the criteria document (see DIRECTION.md section
+  5). The one-line summaries are this repository's own and lose detail.
+- **Expectations are shallow.** The collector checks a handful of fields, such
+  as a report's verdict. It does not re-derive the report. Only the cheap
+  commands listed in `controls/sources.yaml` are ever re-run. The scanners, Terraform and the application's test
+  suite are not: their reports are hashed, not regenerated.
+- **CI cannot see the evidence.** In CI the evidence repositories are absent,
+  so hashes are re-verified only when someone runs the collector next to them.
+- **Pins go stale.** If an evidence repository gets a new commit, this map
+  still points at the old one until someone moves the pin and re-collects.
+  The collector warns when a repository's HEAD has moved.
+- **The threat model repository is not included.** It held no commit when the
+  evidence was collected. It is listed as pending in `controls/sources.yaml`.
+- **One platform for the re-runs.** The collector and tests were run on
+  Windows. The workflow targets Ubuntu and is untested there until the first
+  push.
+
+## What I would do next
+
+1. Push the five repositories, apply the branch ruleset, and let the gates run
+   for a few months. Then add the first `operating` evidence: the workflow run
+   history for a stated period, with its population.
+2. Run the collector on a schedule and keep every dated manifest, so the
+   history of collections becomes evidence in its own right.
+3. Collect from the GitHub API as well as from files: the live ruleset,
+   branch protection, and who has access. That is the first real integration.
+4. Pin and include the threat model repository under CC3.2.
+5. Have someone with audit experience review the mappings, and record what
+   they change in DIRECTION.md.
+6. Write the smallest honest policy set (access, change, vulnerability,
+   incident) so the governance rows have something to point at, and mark it
+   as design evidence only.
+
+## Layout
+
+```
+controls/criteria.yaml       valid criterion ids, paraphrased, with the official source
+controls/control-map.yaml    controls, criteria, evidence, gaps
+controls/sources.yaml        evidence repositories, pinned commits, their stated limits
+soc2map/                     validator, collector, renderer, negative-control runner
+demo.py                      the one command
+evidence/                    manifest.json (hashes) and collection.json (date, re-runs)
+reports/                     matrix.md, gaps.md, summary.json (generated, committed)
+tests/                       pytest, and fixtures the collector must reject
+DIRECTION.md                 brief, decisions, corrections, what the AI got wrong, verification
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
