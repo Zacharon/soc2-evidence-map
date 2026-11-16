@@ -1,0 +1,10 @@
+# One synthetic evidence repository, built in a temporary folder by the test run.
+# The commit below is a placeholder. The runner replaces it with the commit id
+# of the throwaway repository it has just created.
+sources:
+  sample:
+    dir: sample
+    commit: "0000000000000000000000000000000000000000"
+    summary: Synthetic repository for the negative controls.
+    limits:
+      - Synthetic. It exists only so the collector has something to read.

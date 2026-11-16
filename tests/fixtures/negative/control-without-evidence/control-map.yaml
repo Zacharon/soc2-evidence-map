@@ -1,0 +1,55 @@
+# Defect: CTL-B makes a claim and lists no evidence.
+schema: 1
+
+scope:
+  security: {in_scope: true, statement: Fixture scope.}
+  availability: {in_scope: false, statement: Fixture scope.}
+  confidentiality: {in_scope: false, statement: Fixture scope.}
+  processing_integrity: {in_scope: false, statement: Fixture scope.}
+  privacy: {in_scope: false, statement: Fixture scope.}
+
+evidence:
+  GATE-RUN:
+    repo: sample
+    path: reports/gate.json
+    type: single-run
+    shows: One synthetic gate run.
+    regenerate: python demo.py
+    expect:
+      - {pointer: /verdict, equals: PASS}
+  POLICY:
+    repo: sample
+    path: security/policy.toml
+    type: design
+    shows: A synthetic policy file.
+    regenerate: Hand-written.
+
+controls:
+  - id: CTL-A
+    title: Fixture control
+    statement: Changes pass a gate before merge.
+    criteria: [CC8.1]
+    evidence: [GATE-RUN, POLICY]
+    auditor_still_needs:
+      - Everything. This is a fixture.
+    to_period_evidence: Nothing. This is a fixture.
+  - id: CTL-B
+    title: A claim with nothing behind it
+    statement: Access is reviewed every quarter.
+    criteria: [CC8.1]
+    evidence: []
+    auditor_still_needs:
+      - Everything. This is a fixture.
+    to_period_evidence: Nothing. This is a fixture.
+
+not_evidenced:
+  - id: GAP-SECURITY
+    series: [CC1, CC2, CC3, CC4, CC5, CC6, CC7, CC9]
+    reach: needs-organization
+    why: Fixture.
+    auditor_would_ask_for: Fixture.
+  - id: GAP-OTHER
+    series: [A1, C1, PI1, P1, P2, P3, P4, P5, P6, P7, P8]
+    reach: category-not-in-scope
+    why: Fixture.
+    auditor_would_ask_for: Fixture.

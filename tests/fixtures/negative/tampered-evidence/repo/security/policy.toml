@@ -1,0 +1,3 @@
+# Synthetic fixture. Not a real policy.
+[gate]
+fail_on = ["CRITICAL", "HIGH"]

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "note": "Fixture. Recorded from recorded/reports/gate.json, before repo/reports/gate.json was edited.",
+  "sources": {
+    "sample": {
+      "commit": "@PINNED-COMMIT@"
+    }
+  },
+  "evidence": {
+    "GATE-RUN": {
+      "repo": "sample",
+      "path": "reports/gate.json",
+      "commit": "@PINNED-COMMIT@",
+      "sha256": "7f0676c980faed59cbe8a36288095ff9f89c01c13ba98f823a3e7a6b57176288",
+      "bytes": 100
+    },
+    "POLICY": {
+      "repo": "sample",
+      "path": "security/policy.toml",
+      "commit": "@PINNED-COMMIT@",
+      "sha256": "05f0fd4ce2ef0acb243256d9efa2784888245eb90bfa63dba03314f3ef8ef960",
+      "bytes": 78
+    }
+  }
+}

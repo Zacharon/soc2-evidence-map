@@ -1,0 +1,2 @@
+claim: An evidence pointer to a file that is not in the repository at the pinned commit is rejected.
+rejects: dangling-evidence

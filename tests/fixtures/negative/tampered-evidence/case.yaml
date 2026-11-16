@@ -1,0 +1,2 @@
+claim: An evidence file whose content no longer matches the hash recorded in the manifest is rejected.
+rejects: hash-mismatch

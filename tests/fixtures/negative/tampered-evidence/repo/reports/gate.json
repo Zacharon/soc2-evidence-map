@@ -1,0 +1,7 @@
+{
+  "kind": "gate",
+  "verdict": "PASS",
+  "stages": [
+    {"stage": "sca", "status": "PASS", "findings_dropped": 3}
+  ]
+}

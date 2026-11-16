@@ -1,0 +1,2 @@
+claim: A map that silently leaves criteria out, neither supported nor listed as a gap, is rejected.
+rejects: unaccounted-criterion
