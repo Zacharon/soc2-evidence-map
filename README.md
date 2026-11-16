@@ -364,9 +364,12 @@ are thin wrappers.
   The collector warns when a repository's HEAD has moved.
 - **The threat model repository is not included.** It held no commit when the
   evidence was collected. It is listed as pending in `controls/sources.yaml`.
-- **One platform for the re-runs.** The collector and tests were run on
-  Windows. The workflow targets Ubuntu and is untested there until the first
-  push.
+- **The test suite ran on Windows only.** On Linux (WSL) a fresh clone ran
+  `python demo.py`, `python demo.py --check` and the hash re-verification
+  against the real evidence, all with exit code 0. pytest was not run there,
+  because that environment had no pip, and it used the system PyYAML instead
+  of the pinned one. The workflow targets Ubuntu and is untested there until
+  the first push.
 
 ## What I would do next
 
