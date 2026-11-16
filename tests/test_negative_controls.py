@@ -18,6 +18,9 @@ REQUIRED = {
     "unknown-criterion": "unknown-criterion",
     "control-without-evidence": "no-evidence",
     "tampered-evidence": "hash-mismatch",
+    # Added after the cross-vendor review (findings 2 and 5).
+    "corrupted-registry": "criteria-registry-altered",
+    "irrelevant-file": "expectation-failed",
 }
 
 

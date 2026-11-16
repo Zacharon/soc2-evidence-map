@@ -11,14 +11,27 @@
 #     `auditor_still_needs`
 #   - every evidence item must be used by a control and must resolve to a file
 #     at the pinned commit of its repository
+#   - every evidence item needs at least one `expect` entry that ties the
+#     file's content to the control, so an unrelated file at that path fails
 #   - evidence typed `operating` must state the period and population it covers
+#   - evidence typed `control-run` or `operating` must list, in `exercises`, the
+#     controls whose own execution it records. For any other control that cites
+#     it, it counts only as a check-run
 #   - every valid criterion id is either mapped by a control or listed under
 #     `not_evidenced` with a reason. None may be silently ignored.
 #
-# Evidence types:
-#   design      a file that defines the control: configuration, policy, code, a document
-#   single-run  a committed record that the control ran once: a report from one run
-#   operating   records that the control ran throughout a period (there are none yet)
+# Evidence types, weakest to strongest:
+#   design       a file that defines the control: configuration, policy, code, a document
+#   check-run    a committed report from one run of a check that inspects the control's
+#                design: tests over config files, a mocked or offline environment, a
+#                deliberately bad fixture. It shows the design holds up, not that the
+#                control has ever run on its real input
+#   control-run  a committed report from one observed execution of the control itself
+#                on its real input. `exercises` names the controls it executed
+#   operating    records that the control ran throughout a period (there are none yet)
+#
+# A control's strength is the strongest type among its own evidence, where a
+# control-run that executed some other control counts as a check-run.
 
 schema: 1
 
@@ -72,15 +85,19 @@ evidence:
     expect:
       - {contains: "schedule:"}
       - {contains: "contents: read"}
+      - {contains: 'name: gate / ${{ matrix.stage }}'}
   SP-POLICY:
     repo: secure-pipeline
     path: security/policy.toml
     type: design
-    shows: The gate policy. Fails on HIGH and CRITICAL, and limits an exception to 90 days with a written reason.
+    shows: The gate policy. HIGH and CRITICAL fail only when a fixed version is published; unfixed ones are reported only. Bandit also fails at MEDIUM. Exceptions last at most 90 days, and one path is excluded.
     regenerate: Hand-written. Loaded and validated on every gate run.
     expect:
       - {contains: 'fail_on = ["CRITICAL", "HIGH"]'}
       - {contains: "max_days = 90"}
+      - {contains: 'unfixed = "report"'}
+      - {contains: 'also_fail_on = ["MEDIUM"]'}
+      - {contains: 'path = "fixtures/insecure"'}
   SP-EXCEPTIONS:
     repo: secure-pipeline
     path: security/exceptions.toml
@@ -88,6 +105,9 @@ evidence:
     shows: The exception register. Each entry needs a stage, finding id, reason, owner and expiry.
     caveat: The register is empty, so no real exception has ever passed through it.
     regenerate: Hand-written. Validated by `python -m gate run --stage policy`.
+    expect:
+      - {contains: '[[exception]]'}
+      - {contains: 'expires'}
   SP-TOOLS:
     repo: secure-pipeline
     path: security/tools.toml
@@ -96,6 +116,7 @@ evidence:
     regenerate: Hand-written. Read by `python scripts/install_scanners.py`.
     expect:
       - {contains: sha256}
+      - {contains: '[trivy.assets.linux-amd64]'}
   SP-DEPENDABOT:
     repo: secure-pipeline
     path: .github/dependabot.yml
@@ -103,24 +124,32 @@ evidence:
     shows: Update proposals for actions, Python packages and the base image, held back for a week after release.
     caveat: Dependabot has never run, because the repository is not on GitHub.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'package-ecosystem: github-actions'}
+      - {contains: 'default-days: 7'}
   SP-GATE-RUN:
     repo: secure-pipeline
     path: reports/gate.json
-    type: single-run
+    type: control-run
+    exercises: [CTL-04, CTL-07]
+    why_type: The gate ran its scanners on the repository's own code, dependencies, Dockerfile, workflow and git history, which is the input CTL-04 and CTL-07 exist for. For the merge gate it is only a check, because no merge was ever blocked or allowed.
     shows: One local run of the gate on the repository. Six stages passed and the image stage did not run.
     caveat: Local run on one day. The image stage is marked NOT RUN.
     regenerate: python demo.py
     expect:
       - {pointer: /verdict, equals: PASS}
+      - {pointer: /kind, equals: gate}
   SP-CONTROL-RUN:
     repo: secure-pipeline
     path: reports/control.json
-    type: single-run
+    type: check-run
+    why_type: The gate ran on a deliberately insecure fixture. That tests whether the gate can fail. It is not the gate running on real changes.
     shows: One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions.
     caveat: Local run on one day. The image stage is marked NOT RUN.
     regenerate: python -m gate control
     expect:
       - {pointer: /verdict, equals: CAUGHT}
+      - {pointer: /kind, equals: control}
 
   # ---- cloud-baseline ------------------------------------------------------
   CB-BUCKET:
@@ -135,6 +164,9 @@ evidence:
       - {contains: aws_s3_bucket_versioning}
       - {contains: aws_s3_bucket_logging}
       - {contains: aws_s3_bucket_server_side_encryption_configuration}
+      - {contains: 'force_destroy = false'}
+      - {contains: 'aws:SecureTransport'}
+      - {contains: 'aws_s3_bucket_lifecycle_configuration'}
   CB-IAM:
     repo: cloud-baseline
     path: modules/secure-bucket/iam.tf
@@ -142,24 +174,38 @@ evidence:
     shows: A read-only role that named principals may assume, with list and get on one bucket.
     caveat: Never applied. What AWS would grant was not evaluated.
     regenerate: Hand-written Terraform.
+    expect:
+      - {contains: 'Action   = ["s3:GetObject"]'}
+      - {contains: 'Action    = "sts:AssumeRole"'}
+      - {contains: 'max_session_duration = 3600'}
   CB-TESTS:
     repo: cloud-baseline
     path: modules/secure-bucket/tests/security_properties.tftest.hcl
     type: design
     shows: Terraform tests that assert each security property of the module against a mocked provider.
     regenerate: Hand-written. Run by `python demo.py`.
+    expect:
+      - {contains: 'run "public_access_is_fully_blocked"'}
+      - {contains: 'run "versioning_is_enabled"'}
+      - {contains: 'run "reader_policy_is_least_privilege"'}
   CB-POLICY-CONFIG:
     repo: cloud-baseline
     path: .checkov.yaml
     type: design
     shows: The one scanner configuration used locally and in CI. It loads the custom rules and holds no global skip list.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'external-checks-dir:'}
+      - {contains: 'soft-fail: false'}
   CB-TLS-RULE:
     repo: cloud-baseline
     path: policy/checkov/cb_4_tls_only_bucket_policy.py
     type: design
     shows: A custom policy rule that requires every bucket policy to deny requests made without TLS.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'id="CKV_CB_4"'}
+      - {contains: 'aws:SecureTransport'}
   CB-TAG-RULE:
     repo: cloud-baseline
     path: policy/checkov/CB_2_required_tags.yaml
@@ -167,13 +213,16 @@ evidence:
     shows: A custom policy rule that requires an owner, an environment and a data classification tag on buckets, roles and policies.
     regenerate: Hand-written.
     expect:
-      - {contains: DataClassification}
+      - {contains: 'id: "CKV2_CB_2"'}
+      - {contains: 'attribute: "tags.DataClassification"'}
   CB-EXPECTED:
     repo: cloud-baseline
     path: examples/insecure/expected_findings.json
     type: design
     shows: The list of checks that must fail on the deliberately insecure example.
     regenerate: Hand-written.
+    expect:
+      - {pointer: /checkov/0/id, equals: CKV2_CB_1}
   CB-INSTALL:
     repo: cloud-baseline
     path: ci/install-tools.sh
@@ -181,10 +230,15 @@ evidence:
     shows: CI tool installer that pins versions and verifies checksums.
     caveat: Never executed. CI has not run.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'TRIVY_SHA256="bc0fc726'}
+      - {contains: 'ACTIONLINT_SHA256='}
   CB-RESULTS:
     repo: cloud-baseline
     path: reports/results.json
-    type: single-run
+    type: control-run
+    exercises: [CTL-03]
+    why_type: The policy gate ran on the real Terraform and its plan, which is the input CTL-03 exists for. For the bucket and role controls it is only a check, because the infrastructure is mocked and was never created.
     shows: One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check.
     caveat: Offline, against a plan and a mocked provider. Nothing was applied.
     regenerate: python demo.py
@@ -201,6 +255,9 @@ evidence:
     shows: An example finding write-up. Location, how it was found, exploit, impact, fix, and what the fix does not cover.
     caveat: The flaw was planted. One of six write-ups.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'CWE-639'}
+      - {contains: '## What the fix does not cover'}
   VF-PR-DRAFT:
     repo: vuln-fix-log
     path: docs/pull-requests/03-idor-ticket-access.md
@@ -208,10 +265,15 @@ evidence:
     shows: The pull request text for one fix. This is the change record a reviewer would approve.
     caveat: A draft. No pull request has been opened or reviewed.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'Fixes finding F-03'}
+      - {contains: '## Proof of exploit'}
+      - {contains: '## How it was verified'}
   VF-EXPLOITS:
     repo: vuln-fix-log
     path: reports/exploit-results.json
-    type: single-run
+    type: check-run
+    why_type: Exploits ran against planted flaws in a toy application. That tests the fixes. No real flaw went through the fix process.
     shows: One run of six exploits against the code before and after. All six work before and are refused after.
     caveat: Planted flaws in a toy application.
     regenerate: python demo.py
@@ -220,20 +282,24 @@ evidence:
   VF-BRANCHES:
     repo: vuln-fix-log
     path: reports/fix-branches.json
-    type: single-run
+    type: check-run
+    why_type: A script inspected the local fix branches. The fixes were never reviewed or merged, so the change process itself did not run.
     shows: One check that each fix is a single commit on its own branch and fixes exactly its own flaw.
     caveat: Local branches. Nothing has been pushed.
     regenerate: python scripts/check_fix_branches.py
     expect:
       - {pointer: /summary/passed, equals: true}
+      - {pointer: /summary/branches_ready, equals: 6}
   VF-SCANNERS:
     repo: vuln-fix-log
     path: reports/scanner-comparison.json
-    type: single-run
+    type: check-run
+    why_type: Scanners ran on the planted and fixed toy code to compare what they find. It is a test of the scanners, not scanning of a real codebase.
     shows: One scanner run on the code before and after. The hardcoded key is flagged before, nothing is flagged after, and two flaws are missed by every scanner.
     regenerate: python scripts/scan_compare.py
     expect:
       - {pointer: /gate/passed, equals: true}
+      - {pointer: /summary/findings_in_fixed, equals: 0}
 
   # ---- secure-app ----------------------------------------------------------
   SA-THREAT-MODEL:
@@ -253,6 +319,10 @@ evidence:
     shows: What is logged, what to watch, how to take the service down, and what to do when a vulnerability is reported.
     caveat: Written, not set up. No alert exists and no log has been produced by a live service.
     regenerate: Hand-written.
+    expect:
+      - {contains: '## Taking it down fast'}
+      - {contains: '## If a vulnerability is reported'}
+      - {contains: '## What is deliberately not logged'}
   SA-SECURITY-MD:
     repo: secure-app
     path: SECURITY.md
@@ -260,6 +330,9 @@ evidence:
     shows: How an outside party reports a vulnerability.
     caveat: The private reporting link works only after the repository is published and the setting is switched on.
     regenerate: Hand-written.
+    expect:
+      - {contains: '## Reporting a vulnerability'}
+      - {contains: 'security/advisories/new'}
   SA-SECURITY-TXT:
     repo: secure-app
     path: public/.well-known/security.txt
@@ -267,6 +340,9 @@ evidence:
     shows: The machine-readable contact file a deployed site would serve.
     caveat: Not served anywhere. The application is not deployed.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'Contact: https://github.com/Zacharon/secure-app/security/advisories/new'}
+      - {contains: 'Expires:'}
   SA-HEADERS:
     repo: secure-app
     path: public/_headers
@@ -283,12 +359,18 @@ evidence:
     type: design
     shows: Server-side request validation. One accepted shape per endpoint.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'export function validateCreate('}
+      - {contains: 'export function validateReveal('}
   SA-CRYPTO:
     repo: secure-app
     path: public/js/crypto.js
     type: design
     shows: Encryption in the browser with a new key per secret, so the server stores ciphertext only.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'name: "AES-GCM"'}
+      - {contains: 'export async function encryptSecret('}
   SA-STORE:
     repo: secure-app
     path: src/server/store.js
@@ -296,6 +378,9 @@ evidence:
     shows: One-time read. A secret is claimed and deleted when read, and refused after it expires.
     caveat: The one-winner guarantee under simultaneous readers was not tested on the hosted store.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'onlyIfNew: true'}
+      - {contains: 'CLAIM_PREFIX = "c/"'}
   SA-SWEEP:
     repo: secure-app
     path: netlify/functions/sweep.mjs
@@ -303,12 +388,17 @@ evidence:
     shows: A scheduled function that deletes expired secrets every hour.
     caveat: Scheduled functions run only on a published deploy. It has never run on a schedule.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'schedule: "@hourly"'}
   SA-LOG:
     repo: secure-app
     path: src/server/log.js
     type: design
     shows: Deny-by-default logging. Events are logged with a one-way tag, never the secret, ciphertext or id.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'export const LOG_FIELDS'}
+      - {contains: 'createHash("sha256")'}
   SA-NETLIFY:
     repo: secure-app
     path: netlify.toml
@@ -325,10 +415,13 @@ evidence:
     shows: A deploy script that plans by default and deploys only with explicit confirmation and passing preconditions.
     caveat: Never run against a real site.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'args.includes("--confirm")'}
   SA-CHECKS:
     repo: secure-app
     path: reports/security-checks.json
-    type: single-run
+    type: check-run
+    why_type: Checks ran in-process against the application's files, an in-memory store and a local stand-in for the host. Nothing was built or served by the host, so no release, header, rate limit, sweep or disclosure route actually ran.
     shows: One local run of twenty security checks and the test suite, each check with a fixture it must reject.
     caveat: In-process, against an in-memory store and a local stand-in for the host.
     regenerate: node demo.mjs
@@ -375,13 +468,24 @@ controls:
 
   - id: CTL-04
     title: Vulnerability scanning with a failing threshold
-    statement: Dependencies, the container definition, source code and workflows are scanned on every change and on a weekly schedule, and a HIGH or CRITICAL finding fails the build.
+    statement: >-
+      Dependencies, the Dockerfile, Python source, secrets and workflows are
+      scanned on every pull request, every push to main and once a week. At the
+      pinned commit a HIGH or CRITICAL vulnerability fails the build only when a
+      fixed version has been published; one with no published fix is only
+      reported. Bandit findings also fail at MEDIUM, at MEDIUM confidence or
+      higher. Any secret, workflow or policy finding fails. A finding does not
+      fail the build if it is accepted in the exception register (at most 90
+      days, with an owner and a reason), or if it lies under the one excluded
+      path, fixtures/insecure, which the negative-control run scans on its own.
     criteria: [CC7.1]
     evidence: [SP-POLICY, SP-WORKFLOW, SP-DEPENDABOT, SP-GATE-RUN, SP-CONTROL-RUN]
+    notes: The threshold is the one in secure-pipeline's security/policy.toml at the pinned commit. SP-POLICY's expectations quote its `unfixed` line, so a new pin with a different setting fails collection until this statement is updated.
     auditor_still_needs:
       - Scan history for the whole period, including the scheduled runs, not one local run.
       - Tickets showing a real finding was triaged and fixed within a stated time limit.
       - A written vulnerability management policy that sets those time limits.
+      - The decision to only report HIGH and CRITICAL vulnerabilities with no published fix, who approved it, and what compensates for them meanwhile.
       - Coverage of every production system, including the built image, which has never been scanned.
     to_period_evidence: Retain the scheduled workflow run history and link each failing run to the change that fixed it.
 

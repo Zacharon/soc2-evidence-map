@@ -1,0 +1,2 @@
+claim: A criteria registry that holds an id the published document does not have is rejected, even when the id count is unchanged.
+rejects: criteria-registry-altered

@@ -13,6 +13,8 @@ evidence:
     repo: sample
     path: reports/gate.json
     type: operating
+    exercises: [CTL-A]
+    why_type: Synthetic. Claims to cover a period.
     shows: One synthetic gate run.
     regenerate: python demo.py
     expect:
@@ -23,6 +25,8 @@ evidence:
     type: design
     shows: A synthetic policy file.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'fail_on = '}
 
 controls:
   - id: CTL-A

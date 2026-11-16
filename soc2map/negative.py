@@ -24,7 +24,7 @@ from typing import Any
 import yaml
 
 from . import evidence
-from .model import MapError, load_map, validate
+from .model import PUBLISHED_IDS_FILE, MapError, load_map, validate
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "negative"
 PIN_PLACEHOLDER = "@PINNED-COMMIT@"
@@ -59,10 +59,14 @@ def run_case(case: Path, criteria_path: Path, fixtures: Path = FIXTURES) -> dict
     expected = spec.get("rejects")  # None for the good case
     tree = case / "repo" if (case / "repo").is_dir() else fixtures / "_repo"
     sources_path = case / "sources.yaml" if (case / "sources.yaml").is_file() else fixtures / "_sources.yaml"
+    # A case may bring its own criteria registry. It is always checked against
+    # the repository's frozen published list, never against one of its own.
+    published_path = criteria_path.parent / PUBLISHED_IDS_FILE
+    case_criteria = case / "criteria.yaml" if (case / "criteria.yaml").is_file() else criteria_path
     with tempfile.TemporaryDirectory(prefix="evidence-fixture-", ignore_cleanup_errors=True) as tmp:
         commit = make_repo(tree, Path(tmp) / "sample")
         try:
-            cmap = load_map(case / "control-map.yaml", sources_path, criteria_path)
+            cmap = load_map(case / "control-map.yaml", sources_path, case_criteria, published_path)
         except MapError as exc:
             raise FixtureError(f"{case.name}: {exc}") from exc
         for source in cmap.sources.values():

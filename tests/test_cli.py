@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from conftest import CRITERIA, FIXTURES, ROOT, SOURCE_NAMES, real_sources_root, run_demo
-from soc2map import cli, negative
+from soc2map import cli, evidence, negative
+from soc2map.model import load_map
 
 
 @pytest.fixture(scope="session")
@@ -183,15 +184,90 @@ def test_negative_control_a_tampered_hash_in_the_real_manifest_is_rejected(in_co
 
 @needs_real_sources
 def test_recollecting_on_another_day_changes_only_the_collection_record(in_copy):
+    """Two collections taken back to back, so the evidence repositories are in the same state for both.
+
+    Finding 6 of the cross-vendor review: the first version compared a fresh collection with the committed one.
+    Whether a repository is clean or has moved past its pin legitimately differs between those, so the test
+    failed while the evidence repositories were being edited. Only the date may differ between these two.
+    """
     root = in_copy.root
-    manifest_before = (root / "evidence" / "manifest.json").read_bytes()
-    reports_before = {p.name: p.read_bytes() for p in (root / "reports").iterdir()}
-    collection_before = json.loads((root / "evidence" / "collection.json").read_text(encoding="utf-8"))
+    committed_manifest = (root / "evidence" / "manifest.json").read_bytes()
+
+    def collect(date):
+        code, result = in_copy("--collect", "--date", date, sources_root=real_sources_root())
+        assert code == 0, result["problems"]
+        return (
+            (root / "evidence" / "manifest.json").read_bytes(),
+            json.loads((root / "evidence" / "collection.json").read_text(encoding="utf-8")),
+            {p.name: p.read_bytes() for p in (root / "reports").iterdir()},
+        )
+
+    manifest_a, collection_a, reports_a = collect("2031-02-03")
+    manifest_b, collection_b, reports_b = collect("2031-02-04")
+    # Evidence is read at the pins, so the manifest matches the committed one whatever the working trees hold.
+    assert manifest_a == manifest_b == committed_manifest
+    assert reports_a == reports_b
+    changed = sorted(k for k in collection_b if collection_b[k] != collection_a.get(k))
+    assert changed == ["collected_on"]
+    assert (collection_a["collected_on"], collection_b["collected_on"]) == ("2031-02-03", "2031-02-04")
+
+
+@needs_real_sources
+def test_negative_control_an_existing_but_unrelated_file_is_rejected(in_copy):
+    """Finding 5 of the cross-vendor review: SA-CRYPTO redirected to SECURITY.md used to be collected without error."""
+    edit(in_copy.root / "controls" / "control-map.yaml", "    path: public/js/crypto.js\n", "    path: SECURITY.md\n")
+    before = (in_copy.root / "evidence" / "manifest.json").read_bytes()
     code, result = in_copy("--collect", "--date", "2031-02-03", sources_root=real_sources_root())
-    assert code == 0, result["problems"]
-    assert (root / "evidence" / "manifest.json").read_bytes() == manifest_before
-    assert {p.name: p.read_bytes() for p in (root / "reports").iterdir()} == reports_before
-    collection_after = json.loads((root / "evidence" / "collection.json").read_text(encoding="utf-8"))
-    changed = sorted(k for k in collection_after if collection_after[k] != collection_before.get(k))
-    assert "collected_on" in changed and set(changed) <= {"collected_on", "rechecks", "rechecks_run"}
-    assert collection_after["collected_on"] == "2031-02-03"
+    assert code == 1 and codes(result) == ["expectation-failed"]
+    assert {p["where"] for p in result["problems"] if p["severity"] == "error"} == {"evidence.SA-CRYPTO"}
+    assert (in_copy.root / "evidence" / "manifest.json").read_bytes() == before
+
+
+@needs_real_sources
+def test_each_items_expectations_reject_every_other_evidence_file():
+    """An expectation must tie the file to its control. Pointed at any other evidence file, it has to fail."""
+    cmap = load_map(ROOT / "controls" / "control-map.yaml", ROOT / "controls" / "sources.yaml", CRITERIA)
+    blobs = {}
+    for eid, item in cmap.evidence.items():
+        source = cmap.sources[item["repo"]]
+        blobs[eid] = evidence.read_blob(real_sources_root() / source["dir"], source["commit"], item["path"])
+        assert blobs[eid] is not None, eid
+    for eid, item in cmap.evidence.items():
+        assert evidence.failed_expectations(item, blobs[eid]) == [], eid
+        accepted = [other for other, data in blobs.items() if other != eid and not evidence.failed_expectations(item, data)]
+        assert accepted == [], f"{eid}'s expectations also accept {accepted}"
+
+
+def _ctl04_and_policy_expectation():
+    cmap = load_map(ROOT / "controls" / "control-map.yaml", ROOT / "controls" / "sources.yaml", CRITERIA)
+    statement = " ".join(next(c for c in cmap.controls if c["id"] == "CTL-04")["statement"].split())
+    quoted = [e["contains"] for e in cmap.evidence["SP-POLICY"]["expect"] if "contains" in e and e["contains"].startswith("unfixed")]
+    return cmap, statement, quoted
+
+
+def test_ctl04_states_the_threshold_that_the_policy_expectation_pins():
+    """Finding 3 of the cross-vendor review: CTL-04 said any HIGH or CRITICAL fails, and the policy only reports unfixed ones."""
+    _, statement, quoted = _ctl04_and_policy_expectation()
+    assert quoted == ['unfixed = "report"'], "SP-POLICY must quote the policy's unfixed setting"
+    assert "only when a fixed version has been published" in statement
+    assert "no published fix is only reported" in statement
+    assert "exception register" in statement and "fixtures/insecure" in statement
+
+
+@needs_real_sources
+def test_ctl04_statement_matches_the_policy_at_the_pinned_commit():
+    import tomllib
+
+    cmap, statement, _ = _ctl04_and_policy_expectation()
+    source = cmap.sources["secure-pipeline"]
+    policy = tomllib.loads(
+        evidence.read_blob(real_sources_root() / source["dir"], source["commit"], "security/policy.toml").decode("utf-8")
+    )
+    assert sorted(policy["gate"]["fail_on"]) == ["CRITICAL", "HIGH"]
+    if policy["gate"]["unfixed"] == "report":
+        assert "no published fix is only reported" in statement
+    else:
+        assert "only reported" not in statement
+    assert policy["stages"]["sast"]["also_fail_on"] == ["MEDIUM"] and "MEDIUM" in statement
+    assert f"at most {policy['exceptions']['max_days']} days" in statement
+    assert [x["path"] for x in policy["scan"]["path_exclusions"]] == ["fixtures/insecure"]

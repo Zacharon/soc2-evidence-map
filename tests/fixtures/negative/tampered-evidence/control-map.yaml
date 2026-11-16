@@ -12,7 +12,8 @@ evidence:
   GATE-RUN:
     repo: sample
     path: reports/gate.json
-    type: single-run
+    type: check-run
+    why_type: Synthetic. Stands in for one run of a check.
     shows: One synthetic gate run.
     regenerate: python demo.py
     expect:
@@ -23,6 +24,8 @@ evidence:
     type: design
     shows: A synthetic policy file.
     regenerate: Hand-written.
+    expect:
+      - {contains: 'fail_on = '}
 
 controls:
   - id: CTL-A

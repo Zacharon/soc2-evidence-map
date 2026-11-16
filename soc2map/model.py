@@ -12,10 +12,29 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import hashlib
+
 import yaml
 
-EVIDENCE_TYPES = ("design", "single-run", "operating")
+# Weakest to strongest. A run is either a check that inspects the control's
+# design (tests over config files, a mocked or offline environment, a fixture),
+# or an observed execution of the control itself on its real input.
+EVIDENCE_TYPES = ("design", "check-run", "control-run", "operating")
+EXERCISING_TYPES = ("control-run", "operating")
+EVIDENCE_TYPE_LABEL = {
+    "design": "design only",
+    "check-run": "a verification check ran once",
+    "control-run": "the control was observed executing once",
+    "operating": "operating over a period",
+}
 REACH_VALUES = ("needs-organization", "needs-running-system", "category-not-in-scope")
+
+# The exact set of criterion ids in the published document, frozen. The ids
+# are in controls/published-ids.txt with their source; this is the SHA-256 of
+# those ids sorted and joined with newlines (plus a final newline). Changing
+# the list means changing this line too, in review. See DIRECTION.md section 5.
+PUBLISHED_IDS_FILE = "published-ids.txt"
+PUBLISHED_IDS_SHA256 = "47f449f01551777a8e378ee7913ff439d980297f5586c264fb6328bc66ff016b"
 _ID = re.compile(r"^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$")
 _COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
@@ -58,11 +77,30 @@ class ControlMap:
     sources: dict[str, dict[str, Any]]
     pending_sources: dict[str, dict[str, Any]]
     criteria: Criteria
+    published_ids: frozenset[str] = frozenset()
+    published_problems: list[Problem] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
 
     @property
     def errors(self) -> list[Problem]:
         return [p for p in self.problems if p.severity == "error"]
+
+    def effective_type(self, control_id: str, eid: str) -> str:
+        """What one evidence item shows about one control.
+
+        A run that executed some other control is, for this control, only a
+        check: it does not show this control executing.
+        """
+        item = self.evidence[eid]
+        etype = item["type"]
+        if etype in EXERCISING_TYPES and control_id not in (item.get("exercises") or []):
+            return "check-run"
+        return etype
+
+    def control_strength(self, control: dict[str, Any]) -> str:
+        """The strongest thing the control's own evidence shows about it."""
+        types = [self.effective_type(control["id"], eid) for eid in control["evidence"]]
+        return max(types, key=EVIDENCE_TYPES.index)
 
     def mapped_criteria(self) -> dict[str, list[str]]:
         """criterion id -> ids of the controls that cite it, in file order."""
@@ -135,9 +173,37 @@ def safe_relative_path(value: Any) -> bool:
     return not path.is_absolute() and ".." not in path.parts
 
 
-def load_map(map_path: Path, sources_path: Path, criteria_path: Path) -> ControlMap:
-    """Read the three files and validate them. Problems are collected, not raised."""
+def published_ids_digest(ids: list[str]) -> str:
+    return hashlib.sha256(("\n".join(sorted(ids)) + "\n").encode("ascii")).hexdigest()
+
+
+def load_published_ids(path: Path) -> tuple[frozenset[str], list[Problem]]:
+    """The frozen id list, and a problem if it no longer matches the recorded hash."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise MapError(f"cannot read {path.name}: {exc.strerror or exc}") from exc
+    ids = [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    problems = []
+    digest = published_ids_digest(ids)
+    if len(set(ids)) != len(ids) or digest != PUBLISHED_IDS_SHA256:
+        problems.append(
+            Problem(
+                "published-ids-altered",
+                path.name,
+                f"the frozen list hashes to {digest[:12]}, the recorded value is {PUBLISHED_IDS_SHA256[:12]}; "
+                "the published id set cannot change without a reviewed change to soc2map/model.py",
+            )
+        )
+    return frozenset(ids), problems
+
+
+def load_map(
+    map_path: Path, sources_path: Path, criteria_path: Path, published_path: Path | None = None
+) -> ControlMap:
+    """Read the files and validate them. Problems are collected, not raised."""
     criteria = load_criteria(criteria_path)
+    published_ids, published_problems = load_published_ids(published_path or criteria_path.parent / PUBLISHED_IDS_FILE)
     raw = _read_yaml(map_path)
     raw_sources = _read_yaml(sources_path)
     if not isinstance(raw, dict):
@@ -153,6 +219,8 @@ def load_map(map_path: Path, sources_path: Path, criteria_path: Path) -> Control
         sources=raw_sources["sources"],
         pending_sources=raw_sources.get("pending_sources") or {},
         criteria=criteria,
+        published_ids=published_ids,
+        published_problems=published_problems,
     )
     cmap.problems = validate(cmap)
     return cmap
@@ -162,6 +230,20 @@ def validate(cmap: ControlMap) -> list[Problem]:
     problems: list[Problem] = []
     add = lambda code, where, message: problems.append(Problem(code, where, message))  # noqa: E731
     criteria = cmap.criteria
+
+    # The criteria registry must hold exactly the published ids. A count is not
+    # enough: renaming one id keeps the count and changes the meaning.
+    problems.extend(cmap.published_problems)
+    extra = sorted(set(criteria.by_id) - cmap.published_ids)
+    missing = sorted(cmap.published_ids - set(criteria.by_id))
+    if extra or missing:
+        add(
+            "criteria-registry-altered",
+            "criteria.yaml",
+            "the id set differs from the published one"
+            + (f"; not published: {', '.join(extra)}" if extra else "")
+            + (f"; published but absent: {', '.join(missing)}" if missing else ""),
+        )
 
     # Scope: one entry per category, each either in or out with a reason.
     for category in criteria.categories:
@@ -214,9 +296,27 @@ def validate(cmap: ControlMap) -> list[Problem]:
                     "evidence typed `operating` must state `period.start`, `period.end` and `period.population`; "
                     "without them it is a single run",
                 )
+        exercises = item.get("exercises")
+        if etype in EXERCISING_TYPES and not (isinstance(exercises, list) and exercises):
+            add(
+                "bad-exercises",
+                where,
+                f"evidence typed `{etype}` must list in `exercises` the controls whose own execution it records",
+            )
+        if etype not in EXERCISING_TYPES and exercises is not None:
+            add("bad-exercises", where, f"only {' or '.join(EXERCISING_TYPES)} evidence can claim to exercise a control")
+        if etype in EVIDENCE_TYPES and etype != "design" and not item.get("why_type"):
+            add("missing-why-type", where, "a run needs `why_type`: what it actually executed, and against what input")
         for key in ("shows", "regenerate"):
             if not item.get(key):
                 add("bad-evidence", where, f"`{key}` is required")
+        if not item.get("expect"):
+            add(
+                "missing-expectation",
+                where,
+                "every evidence item needs at least one `expect` entry that ties the file's content to the control; "
+                "without one, any file at that path would be accepted",
+            )
         for n, expectation in enumerate(item.get("expect") or []):
             ok = isinstance(expectation, dict) and (
                 set(expectation) == {"contains"} or set(expectation) == {"pointer", "equals"}
@@ -260,6 +360,13 @@ def validate(cmap: ControlMap) -> list[Problem]:
     for eid in cmap.evidence:
         if eid not in used_evidence:
             add("unused-evidence", f"evidence.{eid}", "no control cites this evidence item")
+    citing = {c["id"]: set(c.get("evidence") or []) for c in cmap.controls if isinstance(c, dict) and c.get("id")}
+    for eid, item in cmap.evidence.items():
+        if not isinstance(item, dict) or not isinstance(item.get("exercises"), list):
+            continue
+        for control_id in item["exercises"]:
+            if eid not in citing.get(control_id, set()):
+                add("bad-exercises", f"evidence.{eid}", f"claims to exercise {control_id!r}, which does not cite it")
 
     for n, entry in enumerate(cmap.out_of_reach):
         if not (isinstance(entry, dict) and entry.get("what") and entry.get("why")):

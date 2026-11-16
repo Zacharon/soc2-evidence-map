@@ -199,7 +199,7 @@ def human(result: dict[str, Any]) -> str:
             "SOC 2 evidence map (not an audit; a mapping means 'supports part of', never 'satisfies')",
             "",
             f"Controls: {summary['controls']}    Evidence items: {items['total']} "
-            f"(design {items['design']}, single-run {items['single-run']}, operating {items['operating']})",
+            f"(design {items['design']}, check-run {items['check-run']}, control-run {items['control-run']}, operating {items['operating']})",
             f"Criteria with some evidence: {crit['supported']} of {crit['valid_ids']}    "
             f"In scope: {scope['supported']} of {scope['criteria']} ({', '.join(scope['categories'])})",
             "",

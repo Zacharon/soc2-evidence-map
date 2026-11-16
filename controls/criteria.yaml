@@ -8,7 +8,9 @@
 #   "2017 Trust Services Criteria (With Revised Points of Focus - 2022)"
 #   https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
 #
-# What was checked, and when, is recorded in DIRECTION.md section 5.
+# The exact id set is frozen in controls/published-ids.txt, with the copy of
+# the 2022 document it was read from. What was checked, and when, is recorded
+# in DIRECTION.md section 5.
 # The privacy section headings (P1.0 to P8.0) are headings, not criteria, and
 # are left out on purpose.
 
@@ -17,6 +19,7 @@ reference:
   publisher: AICPA
   url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
   ids_checked_on: "2026-11-16"
+  ids_checked_against: controls/published-ids.txt
 
 categories:
   security:
@@ -136,7 +139,7 @@ series:
     category: privacy
     topic: Choice and consent
     criteria:
-      P2.1: Data subjects are told their choices about their personal information, and consent is obtained.
+      P2.1: Data subjects are told their choices about their personal information and what each choice means; explicit consent is obtained where it is required, and the basis for any implied consent is written down.
   - id: P3
     category: privacy
     topic: Collection
@@ -160,7 +163,7 @@ series:
     category: privacy
     topic: Disclosure and notification
     criteria:
-      P6.1: Personal information goes to third parties only with the data subject's prior consent.
+      P6.1: Personal information goes to third parties only after the data subject has explicitly agreed to it.
       P6.2: A record of authorized disclosures is kept.
       P6.3: A record of unauthorized disclosures, including breaches, is kept.
       P6.4: Vendors with access to personal information give privacy commitments, and their compliance is assessed.

@@ -1,0 +1,2 @@
+claim: An evidence pointer to a file that exists but is unrelated to the control is rejected.
+rejects: expectation-failed

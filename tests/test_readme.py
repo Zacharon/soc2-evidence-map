@@ -16,7 +16,7 @@ def test_counts_written_as_words_match_the_files():
     cmap = load_map(ROOT / "controls" / "control-map.yaml", ROOT / "controls" / "sources.yaml", CRITERIA)
     readme, direction = one_line(ROOT / "README.md"), one_line(ROOT / "DIRECTION.md")
     assert len(cmap.sources) == 4 and "four other repositories" in readme
-    assert len(EVIDENCE_TYPES) == 3 and "Evidence comes in three types" in readme
+    assert len(EVIDENCE_TYPES) == 4 and "Evidence comes in four types" in readme
     assert len(cmap.criteria.categories) == 5 and "five categories" in readme
     rechecks = [check for source in cmap.sources.values() for check in source.get("rechecks") or []]
     assert len(rechecks) == 4 and "four commands that only compare" in direction

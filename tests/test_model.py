@@ -7,7 +7,16 @@ import copy
 import pytest
 
 from conftest import CRITERIA, ROOT
-from soc2map.model import load_criteria, load_map, safe_relative_path, validate
+from soc2map.model import (
+    PUBLISHED_IDS_FILE,
+    PUBLISHED_IDS_SHA256,
+    load_criteria,
+    load_map,
+    load_published_ids,
+    published_ids_digest,
+    safe_relative_path,
+    validate,
+)
 
 
 @pytest.fixture(scope="module")
@@ -21,6 +30,33 @@ def codes(cmap):
 
 def test_real_map_has_no_problems(real):
     assert real.problems == []
+
+
+def test_criteria_registry_is_exactly_the_frozen_published_id_set():
+    """Finding 2 of the cross-vendor review: a count of 61 let CC6.99 replace CC6.8. The set itself is checked now."""
+    criteria = load_criteria(CRITERIA)
+    published, problems = load_published_ids(ROOT / "controls" / PUBLISHED_IDS_FILE)
+    assert problems == []
+    assert set(criteria.by_id) == published
+    assert published_ids_digest(sorted(published)) == PUBLISHED_IDS_SHA256
+
+
+def test_renaming_one_criterion_is_rejected_although_the_count_is_unchanged(real):
+    cmap = copy.deepcopy(real)
+    info = cmap.criteria.by_id.pop("CC6.8")
+    cmap.criteria.by_id["CC6.99"] = info
+    control = next(c for c in cmap.controls if "CC6.8" in c["criteria"])
+    control["criteria"] = ["CC6.99" if c == "CC6.8" else c for c in control["criteria"]]
+    assert len(cmap.criteria.by_id) == 61
+    assert codes(cmap) == ["criteria-registry-altered"]
+
+
+def test_editing_the_frozen_list_without_the_recorded_hash_is_rejected(tmp_path):
+    text = (ROOT / "controls" / PUBLISHED_IDS_FILE).read_text(encoding="utf-8")
+    altered = tmp_path / PUBLISHED_IDS_FILE
+    altered.write_text(text.replace("\nCC6.8\n", "\nCC6.99\n"), encoding="utf-8")
+    ids, problems = load_published_ids(altered)
+    assert "CC6.99" in ids and [p.code for p in problems] == ["published-ids-altered"]
 
 
 def test_criteria_list_matches_the_published_structure():
@@ -40,6 +76,28 @@ def test_every_criterion_is_mapped_or_listed_as_a_gap_and_never_both(real):
     mapped, gaps = set(real.mapped_criteria()), set(real.gap_criteria())
     assert mapped | gaps == set(real.criteria.by_id)
     assert not mapped & gaps
+
+
+def test_a_check_of_the_design_is_not_counted_as_the_control_running(real):
+    """Finding 1 of the cross-vendor review. CTL-15's run only inspects unpublished disclosure files, and CTL-18's
+    only inspects mocked infrastructure. Neither may be reported as the control observed executing."""
+    controls = {c["id"]: c for c in real.controls}
+    assert real.control_strength(controls["CTL-15"]) == "check-run"
+    assert real.control_strength(controls["CTL-18"]) == "check-run"
+    # CB-RESULTS executed the policy gate (CTL-03) on real code, and is only a check for the bucket controls.
+    assert real.effective_type("CTL-03", "CB-RESULTS") == "control-run"
+    assert real.effective_type("CTL-18", "CB-RESULTS") == "check-run"
+    # SP-GATE-RUN executed the scans (CTL-04, CTL-07), and is only a check for the merge gate, which never merged anything.
+    assert real.effective_type("CTL-04", "SP-GATE-RUN") == "control-run"
+    assert real.effective_type("CTL-01", "SP-GATE-RUN") == "check-run"
+    executed = sorted(c["id"] for c in real.controls if real.control_strength(c) == "control-run")
+    assert executed == ["CTL-03", "CTL-04", "CTL-07"]
+
+
+def test_every_run_says_what_it_executed(real):
+    for eid, item in real.evidence.items():
+        if item["type"] != "design":
+            assert item["why_type"].strip(), eid
 
 
 def test_no_evidence_is_claimed_to_operate_over_a_period(real):
@@ -74,6 +132,12 @@ def test_every_control_says_what_an_auditor_would_still_need(real):
         (lambda m: m.not_evidenced[1]["criteria"].append("CC1.1"), "criterion-listed-twice"),
         (lambda m: m.scope["privacy"].update(in_scope=True), "bad-gap"),
         (lambda m: m.scope.pop("privacy"), "scope-incomplete"),
+        (lambda m: m.evidence["SA-CRYPTO"].pop("expect"), "missing-expectation"),
+        (lambda m: m.evidence["SA-CRYPTO"].update(expect=[]), "missing-expectation"),
+        (lambda m: m.evidence["SP-GATE-RUN"].pop("exercises"), "bad-exercises"),
+        (lambda m: m.evidence["SP-GATE-RUN"].update(exercises=["CTL-15"]), "bad-exercises"),
+        (lambda m: m.evidence["SA-CHECKS"].update(exercises=["CTL-15"]), "bad-exercises"),
+        (lambda m: m.evidence["SA-CHECKS"].pop("why_type"), "missing-why-type"),
     ],
 )
 def test_validator_rejects_a_broken_map(real, mutate, expected):

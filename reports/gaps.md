@@ -30,19 +30,16 @@ These controls are written down or configured, and nothing here shows them runni
 |---|---|---|---|
 | CTL-13: Logs are produced for later monitoring | CC7.2 | Producing logs is a precondition for this criterion, not the criterion. Nothing here watches the logs. | Deploy, set up alerting, and retain the alerts and the response to each for the period. |
 
-## 3. Controls whose best evidence is one observed run
+## 3. Controls whose best evidence is a check that ran once
 
-17 of 18 controls. One run on one day shows the control can work. It says nothing about whether it worked throughout a period, which is what a Type 2 report tests.
+14 of 18 controls. A check inspected the control's design: its configuration files, a mocked or offline environment, or a deliberately bad fixture. That shows the design holds up. It does not show the control ever running on its real input.
 
-| Control | Criteria | Single-run evidence | What would make it period evidence |
+| Control | Criteria | Run evidence | What would make it period evidence |
 |---|---|---|---|
 | CTL-01: Merge gate | CC8.1 | SP-GATE-RUN, SP-CONTROL-RUN | Push the repository, apply the ruleset, and keep the pull request and workflow run history for the period. |
 | CTL-02: Release gate | CC8.1 | SA-CHECKS | Deploy the application and retain the host's deploy log for every release in the period. |
-| CTL-03: Infrastructure policy gate | CC8.1, CC7.1 | CB-RESULTS | Apply through a pipeline, keep the gate result with each apply, and run a drift detector on a schedule. |
-| CTL-04: Vulnerability scanning with a failing threshold | CC7.1 | SP-GATE-RUN, SP-CONTROL-RUN | Retain the scheduled workflow run history and link each failing run to the change that fixed it. |
 | CTL-05: Time-limited exceptions | CC7.1 | SP-CONTROL-RUN | The git history of the register over the period, with the pull request that approved each entry. |
 | CTL-06: Fix at the cause, with a regression test | CC8.1, CC7.1 | VF-EXPLOITS, VF-BRANCHES, VF-SCANNERS | Open the pull requests, then track real findings in an issue tracker with dates for the period. |
-| CTL-07: Secrets stay out of source | CC6.1 | SP-GATE-RUN, SP-CONTROL-RUN, VF-SCANNERS | Retain the secret scan results from the workflow runs for the period. |
 | CTL-08: Pinned pipeline supply chain | CC6.8 | SP-CONTROL-RUN, SA-CHECKS | Retain workflow logs for the period and the review history of every pin change. |
 | CTL-09: Storage is private by default | CC6.1, CC6.6 | CB-RESULTS | Apply it, then record the live configuration on a schedule with a configuration recorder. |
 | CTL-10: Least-privilege read access | CC6.3, CC6.1 | CB-RESULTS | Apply it, then keep access review records and the identity provider's assignment history. |
@@ -54,9 +51,19 @@ These controls are written down or configured, and nothing here shows them runni
 | CTL-17: Confidential data is disposed of | C1.2 | SA-CHECKS | Deploy, then keep the sweep function's log for the period. |
 | CTL-18: Stored objects can be recovered | A1.2 | CB-RESULTS | Apply it, add a backup outside the account, and keep the backup job history. |
 
+## 4. Controls observed executing once
+
+3 of 18 controls. The control itself ran once, locally, on its real input. One run on one day shows it can work. It says nothing about whether it worked throughout a period, which is what a Type 2 report tests.
+
+| Control | Criteria | Run evidence | What would make it period evidence |
+|---|---|---|---|
+| CTL-03: Infrastructure policy gate | CC8.1, CC7.1 | CB-RESULTS | Apply through a pipeline, keep the gate result with each apply, and run a drift detector on a schedule. |
+| CTL-04: Vulnerability scanning with a failing threshold | CC7.1 | SP-GATE-RUN | Retain the scheduled workflow run history and link each failing run to the change that fixed it. |
+| CTL-07: Secrets stay out of source | CC6.1 | SP-GATE-RUN | Retain the secret scan results from the workflow runs for the period. |
+
 Controls with operating evidence over a period: 0.
 
-## 4. Out of reach for a repository
+## 5. Out of reach for a repository
 
 These apply to every control, whatever is added to the repositories.
 
@@ -71,14 +78,14 @@ These apply to every control, whatever is added to the repositories.
 | Incident response records | An incident log, post-incident reviews and exercises need incidents or rehearsals. Neither has happened. |
 | Management's assertion | The report rests on management's written assertion about its system. There is no management here to make one. |
 
-## 5. Categories not in scope
+## 6. Categories not in scope
 
 | Category | Criteria | Why it is out | What an auditor would ask for |
 |---|---|---|---|
 | Processing Integrity | 5 | Not in scope. These criteria are judged against documented commitments about what a system processes and how accurately. No such commitments exist for code that serves nobody. | Processing specifications given to customers, reconciliation and error handling records, and output completeness checks. |
 | Privacy | 18 | Not in scope. No personal information is collected by anything here, so there is no notice, consent, access request or disclosure to evidence. | A privacy notice, consent records, a record of processing, data subject request logs, breach notification procedures, and vendor privacy commitments. |
 
-## 6. Limits inherited from the evidence repositories
+## 7. Limits inherited from the evidence repositories
 
 Each repository states what it has not verified. Those statements bound every row of the matrix.
 
@@ -113,7 +120,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The test suite and the twenty security checks are not re-run. They need the Node dependencies installed.
 
-## 7. Evidence repositories not yet included
+## 8. Evidence repositories not yet included
 
 - **threat-models**: A threat model repository was being built at the same time as this one and held no commit when evidence was collected. It would add system-level risk analysis under CC3.2. Until it is pinned here, nothing in this map relies on it.
 
@@ -152,7 +159,7 @@ Each repository states what it has not verified. Those statements bound every ro
 | PI1.4 | Processing Integrity | Outputs are delivered completely, accurately and on time. | Category not in scope |
 | PI1.5 | Processing Integrity | Inputs, items in processing and outputs are stored completely, accurately and on time. | Category not in scope |
 | P1.1 | Privacy | Data subjects are given notice of the privacy practices, and of changes to them. | Category not in scope |
-| P2.1 | Privacy | Data subjects are told their choices about their personal information, and consent is obtained. | Category not in scope |
+| P2.1 | Privacy | Data subjects are told their choices about their personal information and what each choice means; explicit consent is obtained where it is required, and the basis for any implied consent is written down. | Category not in scope |
 | P3.1 | Privacy | Personal information is collected only in line with the stated privacy objectives. | Category not in scope |
 | P3.2 | Privacy | Where explicit consent is needed, it is requested and obtained before collection. | Category not in scope |
 | P4.1 | Privacy | Personal information is used only for the stated purposes. | Category not in scope |
@@ -160,7 +167,7 @@ Each repository states what it has not verified. Those statements bound every ro
 | P4.3 | Privacy | Personal information is disposed of securely. | Category not in scope |
 | P5.1 | Privacy | Authenticated data subjects can see, and get copies of, the personal information held about them. | Category not in scope |
 | P5.2 | Privacy | Personal information is corrected or amended at the data subject's request, and third parties are told. | Category not in scope |
-| P6.1 | Privacy | Personal information goes to third parties only with the data subject's prior consent. | Category not in scope |
+| P6.1 | Privacy | Personal information goes to third parties only after the data subject has explicitly agreed to it. | Category not in scope |
 | P6.2 | Privacy | A record of authorized disclosures is kept. | Category not in scope |
 | P6.3 | Privacy | A record of unauthorized disclosures, including breaches, is kept. | Category not in scope |
 | P6.4 | Privacy | Vendors with access to personal information give privacy commitments, and their compliance is assessed. | Category not in scope |

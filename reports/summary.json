@@ -3,32 +3,37 @@
   "evidence_items": {
     "total": 35,
     "design": 28,
-    "single-run": 7,
+    "check-run": 5,
+    "control-run": 2,
     "operating": 0
   },
   "evidence_by_repository": {
     "secure-pipeline": {
       "total": 8,
       "design": 6,
-      "single-run": 2,
+      "check-run": 1,
+      "control-run": 1,
       "operating": 0
     },
     "cloud-baseline": {
       "total": 9,
       "design": 8,
-      "single-run": 1,
+      "check-run": 0,
+      "control-run": 1,
       "operating": 0
     },
     "vuln-fix-log": {
       "total": 5,
       "design": 2,
-      "single-run": 3,
+      "check-run": 3,
+      "control-run": 0,
       "operating": 0
     },
     "secure-app": {
       "total": 13,
       "design": 12,
-      "single-run": 1,
+      "check-run": 1,
+      "control-run": 0,
       "operating": 0
     }
   },
@@ -156,14 +161,11 @@
     "design": [
       "CTL-13"
     ],
-    "single-run": [
+    "check-run": [
       "CTL-01",
       "CTL-02",
-      "CTL-03",
-      "CTL-04",
       "CTL-05",
       "CTL-06",
-      "CTL-07",
       "CTL-08",
       "CTL-09",
       "CTL-10",
@@ -174,6 +176,11 @@
       "CTL-16",
       "CTL-17",
       "CTL-18"
+    ],
+    "control-run": [
+      "CTL-03",
+      "CTL-04",
+      "CTL-07"
     ],
     "operating": []
   },
@@ -194,8 +201,8 @@
   ],
   "manifest_entries": 35,
   "negative_controls": {
-    "total": 7,
-    "rejected": 7,
+    "total": 9,
+    "rejected": 9,
     "positive_control_accepted": true,
     "ok": true,
     "cases": [
@@ -205,6 +212,16 @@
         "must_be_rejected_with": "no-evidence",
         "reported": [
           "no-evidence"
+        ],
+        "result": "rejected",
+        "ok": true
+      },
+      {
+        "case": "corrupted-registry",
+        "claim": "A criteria registry that holds an id the published document does not have is rejected, even when the id count is unchanged.",
+        "must_be_rejected_with": "criteria-registry-altered",
+        "reported": [
+          "criteria-registry-altered"
         ],
         "result": "rejected",
         "ok": true
@@ -235,6 +252,16 @@
         "must_be_rejected_with": null,
         "reported": [],
         "result": "accepted",
+        "ok": true
+      },
+      {
+        "case": "irrelevant-file",
+        "claim": "An evidence pointer to a file that exists but is unrelated to the control is rejected.",
+        "must_be_rejected_with": "expectation-failed",
+        "reported": [
+          "expectation-failed"
+        ],
+        "result": "rejected",
         "ok": true
       },
       {
