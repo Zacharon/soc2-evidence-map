@@ -1,0 +1,650 @@
+# Control map: control -> Trust Services Criteria ids -> evidence in real files.
+#
+# Read this as "supports part of", never as "satisfies". A SOC 2 report is a CPA
+# firm's opinion about a service organization. Nothing here is an audit, a
+# readiness assessment or assurance, and no repository is made anything by
+# appearing in this file.
+#
+# Rules the collector enforces (see soc2map/model.py):
+#   - every criterion id must exist in controls/criteria.yaml
+#   - every control needs at least one evidence item and a non-empty
+#     `auditor_still_needs`
+#   - every evidence item must be used by a control and must resolve to a file
+#     at the pinned commit of its repository
+#   - evidence typed `operating` must state the period and population it covers
+#   - every valid criterion id is either mapped by a control or listed under
+#     `not_evidenced` with a reason. None may be silently ignored.
+#
+# Evidence types:
+#   design      a file that defines the control: configuration, policy, code, a document
+#   single-run  a committed record that the control ran once: a report from one run
+#   operating   records that the control ran throughout a period (there are none yet)
+
+schema: 1
+
+scope:
+  security:
+    in_scope: true
+    statement: >-
+      The common criteria. Mapped where a repository holds real evidence, and
+      listed as a gap everywhere else.
+  availability:
+    in_scope: true
+    statement: >-
+      Included to show the gap honestly. One criterion has design evidence.
+      The other two have none, because nothing is deployed.
+  confidentiality:
+    in_scope: true
+    statement: >-
+      Both criteria have design evidence and a single observed run. Neither
+      has been seen operating on real confidential data.
+  processing_integrity:
+    in_scope: false
+    statement: >-
+      Not in scope. These criteria are judged against documented commitments
+      about what a system processes and how accurately. No such commitments
+      exist for code that serves nobody.
+  privacy:
+    in_scope: false
+    statement: >-
+      Not in scope. No personal information is collected by anything here, so
+      there is no notice, consent, access request or disclosure to evidence.
+
+evidence:
+  # ---- secure-pipeline -----------------------------------------------------
+  SP-RULESET:
+    repo: secure-pipeline
+    path: .github/rulesets/main.json
+    type: design
+    shows: Ruleset for the default branch. Pull request required, force push and deletion blocked, nine status checks required, no bypass actors.
+    caveat: Committed, not applied to any GitHub repository.
+    regenerate: Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`.
+    expect:
+      - {pointer: /enforcement, equals: active}
+      - {pointer: /bypass_actors, equals: []}
+  SP-WORKFLOW:
+    repo: secure-pipeline
+    path: .github/workflows/security-gate.yml
+    type: design
+    shows: Workflow with one job per scanner stage, a negative-control job, a weekly schedule and a read-only token.
+    caveat: Never run on GitHub.
+    regenerate: Hand-written. Linted by `python -m gate run --stage workflow`.
+    expect:
+      - {contains: "schedule:"}
+      - {contains: "contents: read"}
+  SP-POLICY:
+    repo: secure-pipeline
+    path: security/policy.toml
+    type: design
+    shows: The gate policy. Fails on HIGH and CRITICAL, and limits an exception to 90 days with a written reason.
+    regenerate: Hand-written. Loaded and validated on every gate run.
+    expect:
+      - {contains: 'fail_on = ["CRITICAL", "HIGH"]'}
+      - {contains: "max_days = 90"}
+  SP-EXCEPTIONS:
+    repo: secure-pipeline
+    path: security/exceptions.toml
+    type: design
+    shows: The exception register. Each entry needs a stage, finding id, reason, owner and expiry.
+    caveat: The register is empty, so no real exception has ever passed through it.
+    regenerate: Hand-written. Validated by `python -m gate run --stage policy`.
+  SP-TOOLS:
+    repo: secure-pipeline
+    path: security/tools.toml
+    type: design
+    shows: Scanner binaries pinned by version and SHA-256. The installer refuses a download whose hash differs.
+    regenerate: Hand-written. Read by `python scripts/install_scanners.py`.
+    expect:
+      - {contains: sha256}
+  SP-DEPENDABOT:
+    repo: secure-pipeline
+    path: .github/dependabot.yml
+    type: design
+    shows: Update proposals for actions, Python packages and the base image, held back for a week after release.
+    caveat: Dependabot has never run, because the repository is not on GitHub.
+    regenerate: Hand-written.
+  SP-GATE-RUN:
+    repo: secure-pipeline
+    path: reports/gate.json
+    type: single-run
+    shows: One local run of the gate on the repository. Six stages passed and the image stage did not run.
+    caveat: Local run on one day. The image stage is marked NOT RUN.
+    regenerate: python demo.py
+    expect:
+      - {pointer: /verdict, equals: PASS}
+  SP-CONTROL-RUN:
+    repo: secure-pipeline
+    path: reports/control.json
+    type: single-run
+    shows: One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions.
+    caveat: Local run on one day. The image stage is marked NOT RUN.
+    regenerate: python -m gate control
+    expect:
+      - {pointer: /verdict, equals: CAUGHT}
+
+  # ---- cloud-baseline ------------------------------------------------------
+  CB-BUCKET:
+    repo: cloud-baseline
+    path: modules/secure-bucket/main.tf
+    type: design
+    shows: The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules.
+    caveat: Never applied to a cloud account.
+    regenerate: Hand-written Terraform.
+    expect:
+      - {contains: aws_s3_bucket_public_access_block}
+      - {contains: aws_s3_bucket_versioning}
+      - {contains: aws_s3_bucket_logging}
+      - {contains: aws_s3_bucket_server_side_encryption_configuration}
+  CB-IAM:
+    repo: cloud-baseline
+    path: modules/secure-bucket/iam.tf
+    type: design
+    shows: A read-only role that named principals may assume, with list and get on one bucket.
+    caveat: Never applied. What AWS would grant was not evaluated.
+    regenerate: Hand-written Terraform.
+  CB-TESTS:
+    repo: cloud-baseline
+    path: modules/secure-bucket/tests/security_properties.tftest.hcl
+    type: design
+    shows: Terraform tests that assert each security property of the module against a mocked provider.
+    regenerate: Hand-written. Run by `python demo.py`.
+  CB-POLICY-CONFIG:
+    repo: cloud-baseline
+    path: .checkov.yaml
+    type: design
+    shows: The one scanner configuration used locally and in CI. It loads the custom rules and holds no global skip list.
+    regenerate: Hand-written.
+  CB-TLS-RULE:
+    repo: cloud-baseline
+    path: policy/checkov/cb_4_tls_only_bucket_policy.py
+    type: design
+    shows: A custom policy rule that requires every bucket policy to deny requests made without TLS.
+    regenerate: Hand-written.
+  CB-TAG-RULE:
+    repo: cloud-baseline
+    path: policy/checkov/CB_2_required_tags.yaml
+    type: design
+    shows: A custom policy rule that requires an owner, an environment and a data classification tag on buckets, roles and policies.
+    regenerate: Hand-written.
+    expect:
+      - {contains: DataClassification}
+  CB-EXPECTED:
+    repo: cloud-baseline
+    path: examples/insecure/expected_findings.json
+    type: design
+    shows: The list of checks that must fail on the deliberately insecure example.
+    regenerate: Hand-written.
+  CB-INSTALL:
+    repo: cloud-baseline
+    path: ci/install-tools.sh
+    type: design
+    shows: CI tool installer that pins versions and verifies checksums.
+    caveat: Never executed. CI has not run.
+    regenerate: Hand-written.
+  CB-RESULTS:
+    repo: cloud-baseline
+    path: reports/results.json
+    type: single-run
+    shows: One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check.
+    caveat: Offline, against a plan and a mocked provider. Nothing was applied.
+    regenerate: python demo.py
+    expect:
+      - {pointer: /verdict/secure_gate_passed, equals: true}
+      - {pointer: /verdict/negative_control_caught, equals: true}
+      - {pointer: /applied_to_aws, equals: false}
+
+  # ---- vuln-fix-log --------------------------------------------------------
+  VF-WRITEUP:
+    repo: vuln-fix-log
+    path: findings/F-03-idor-ticket-access.md
+    type: design
+    shows: An example finding write-up. Location, how it was found, exploit, impact, fix, and what the fix does not cover.
+    caveat: The flaw was planted. One of six write-ups.
+    regenerate: Hand-written.
+  VF-PR-DRAFT:
+    repo: vuln-fix-log
+    path: docs/pull-requests/03-idor-ticket-access.md
+    type: design
+    shows: The pull request text for one fix. This is the change record a reviewer would approve.
+    caveat: A draft. No pull request has been opened or reviewed.
+    regenerate: Hand-written.
+  VF-EXPLOITS:
+    repo: vuln-fix-log
+    path: reports/exploit-results.json
+    type: single-run
+    shows: One run of six exploits against the code before and after. All six work before and are refused after.
+    caveat: Planted flaws in a toy application.
+    regenerate: python demo.py
+    expect:
+      - {pointer: /summary/all_as_expected, equals: true}
+  VF-BRANCHES:
+    repo: vuln-fix-log
+    path: reports/fix-branches.json
+    type: single-run
+    shows: One check that each fix is a single commit on its own branch and fixes exactly its own flaw.
+    caveat: Local branches. Nothing has been pushed.
+    regenerate: python scripts/check_fix_branches.py
+    expect:
+      - {pointer: /summary/passed, equals: true}
+  VF-SCANNERS:
+    repo: vuln-fix-log
+    path: reports/scanner-comparison.json
+    type: single-run
+    shows: One scanner run on the code before and after. The hardcoded key is flagged before, nothing is flagged after, and two flaws are missed by every scanner.
+    regenerate: python scripts/scan_compare.py
+    expect:
+      - {pointer: /gate/passed, equals: true}
+
+  # ---- secure-app ----------------------------------------------------------
+  SA-THREAT-MODEL:
+    repo: secure-app
+    path: docs/threat-model.md
+    type: design
+    shows: Assets, trust boundaries, data flow, a STRIDE table with a mitigation or an explicit acceptance per threat, and abuse cases.
+    caveat: One system, written by an AI agent, not reviewed by the owner or anyone else.
+    regenerate: Hand-written.
+    expect:
+      - {contains: "## STRIDE"}
+      - {contains: "## What is being protected"}
+  SA-OPERATIONS:
+    repo: secure-app
+    path: docs/operations.md
+    type: design
+    shows: What is logged, what to watch, how to take the service down, and what to do when a vulnerability is reported.
+    caveat: Written, not set up. No alert exists and no log has been produced by a live service.
+    regenerate: Hand-written.
+  SA-SECURITY-MD:
+    repo: secure-app
+    path: SECURITY.md
+    type: design
+    shows: How an outside party reports a vulnerability.
+    caveat: The private reporting link works only after the repository is published and the setting is switched on.
+    regenerate: Hand-written.
+  SA-SECURITY-TXT:
+    repo: secure-app
+    path: public/.well-known/security.txt
+    type: design
+    shows: The machine-readable contact file a deployed site would serve.
+    caveat: Not served anywhere. The application is not deployed.
+    regenerate: Hand-written.
+  SA-HEADERS:
+    repo: secure-app
+    path: public/_headers
+    type: design
+    shows: Content security policy, HSTS and the other response headers for the static site.
+    caveat: Read from the file. Never observed as served by the host.
+    regenerate: Hand-written.
+    expect:
+      - {contains: Content-Security-Policy}
+      - {contains: Strict-Transport-Security}
+  SA-VALIDATE:
+    repo: secure-app
+    path: src/server/validate.js
+    type: design
+    shows: Server-side request validation. One accepted shape per endpoint.
+    regenerate: Hand-written.
+  SA-CRYPTO:
+    repo: secure-app
+    path: public/js/crypto.js
+    type: design
+    shows: Encryption in the browser with a new key per secret, so the server stores ciphertext only.
+    regenerate: Hand-written.
+  SA-STORE:
+    repo: secure-app
+    path: src/server/store.js
+    type: design
+    shows: One-time read. A secret is claimed and deleted when read, and refused after it expires.
+    caveat: The one-winner guarantee under simultaneous readers was not tested on the hosted store.
+    regenerate: Hand-written.
+  SA-SWEEP:
+    repo: secure-app
+    path: netlify/functions/sweep.mjs
+    type: design
+    shows: A scheduled function that deletes expired secrets every hour.
+    caveat: Scheduled functions run only on a published deploy. It has never run on a schedule.
+    regenerate: Hand-written.
+  SA-LOG:
+    repo: secure-app
+    path: src/server/log.js
+    type: design
+    shows: Deny-by-default logging. Events are logged with a one-way tag, never the secret, ciphertext or id.
+    regenerate: Hand-written.
+  SA-NETLIFY:
+    repo: secure-app
+    path: netlify.toml
+    type: design
+    shows: The host's build command is the test and security check run, so a failing check stops a deploy.
+    caveat: No build has ever run on the host.
+    regenerate: Hand-written.
+    expect:
+      - {contains: 'command = "node demo.mjs"'}
+  SA-DEPLOY:
+    repo: secure-app
+    path: scripts/deploy.mjs
+    type: design
+    shows: A deploy script that plans by default and deploys only with explicit confirmation and passing preconditions.
+    caveat: Never run against a real site.
+    regenerate: Hand-written.
+  SA-CHECKS:
+    repo: secure-app
+    path: reports/security-checks.json
+    type: single-run
+    shows: One local run of twenty security checks and the test suite, each check with a fixture it must reject.
+    caveat: In-process, against an in-memory store and a local stand-in for the host.
+    regenerate: node demo.mjs
+    expect:
+      - {pointer: /summary/total, equals: 20}
+      - {pointer: /summary/passed, equals: 20}
+      - {pointer: /tests/failed, equals: 0}
+
+controls:
+  - id: CTL-01
+    title: Merge gate
+    statement: A change reaches the default branch only through a pull request whose required security checks have passed.
+    criteria: [CC8.1]
+    evidence: [SP-RULESET, SP-WORKFLOW, SP-GATE-RUN, SP-CONTROL-RUN]
+    auditor_still_needs:
+      - The ruleset as exported from the live repository settings, showing it is active and has no bypass.
+      - The population of changes merged in the period, and a sample showing each had passing checks before merge.
+      - Approval by someone other than the author. The ruleset requires zero approving reviews, so there is no separation of duties.
+      - How an emergency change is made and reviewed afterwards.
+    to_period_evidence: Push the repository, apply the ruleset, and keep the pull request and workflow run history for the period.
+
+  - id: CTL-02
+    title: Release gate
+    statement: A deploy is built only if the tests and security checks pass, and the deploy script refuses to run without its preconditions.
+    criteria: [CC8.1]
+    evidence: [SA-NETLIFY, SA-DEPLOY, SA-CHECKS]
+    auditor_still_needs:
+      - Deploy logs from the host for the period, showing which commit was built and that the checks ran first.
+      - Who is able to deploy, and proof that a deploy cannot bypass the build command.
+      - A rollback that was actually performed, or a test of one.
+    to_period_evidence: Deploy the application and retain the host's deploy log for every release in the period.
+
+  - id: CTL-03
+    title: Infrastructure policy gate
+    statement: Infrastructure code is checked against written policy rules before it could be applied, and a suppressed rule needs a written reason on the resource it applies to.
+    criteria: [CC8.1, CC7.1]
+    evidence: [CB-POLICY-CONFIG, CB-TLS-RULE, CB-EXPECTED, CB-RESULTS]
+    auditor_still_needs:
+      - A real apply path, and proof that an apply cannot happen without the gate passing.
+      - Configuration read from the live account, since a plan is not what is running.
+      - Detection of drift after apply. A change made in the console would not pass through this gate.
+      - Who approved each suppression, and when it will be reviewed.
+    to_period_evidence: Apply through a pipeline, keep the gate result with each apply, and run a drift detector on a schedule.
+
+  - id: CTL-04
+    title: Vulnerability scanning with a failing threshold
+    statement: Dependencies, the container definition, source code and workflows are scanned on every change and on a weekly schedule, and a HIGH or CRITICAL finding fails the build.
+    criteria: [CC7.1]
+    evidence: [SP-POLICY, SP-WORKFLOW, SP-DEPENDABOT, SP-GATE-RUN, SP-CONTROL-RUN]
+    auditor_still_needs:
+      - Scan history for the whole period, including the scheduled runs, not one local run.
+      - Tickets showing a real finding was triaged and fixed within a stated time limit.
+      - A written vulnerability management policy that sets those time limits.
+      - Coverage of every production system, including the built image, which has never been scanned.
+    to_period_evidence: Retain the scheduled workflow run history and link each failing run to the change that fixed it.
+
+  - id: CTL-05
+    title: Time-limited exceptions
+    statement: An accepted finding is recorded with an owner, a reason and an expiry of at most 90 days, and scanner ignore files are refused.
+    criteria: [CC7.1]
+    evidence: [SP-POLICY, SP-EXCEPTIONS, SP-CONTROL-RUN]
+    auditor_still_needs:
+      - Real exceptions. The register is empty, so the approval path has never been exercised.
+      - Approval by an accountable person who is not the requester.
+      - A link from each accepted finding to the organization's risk register.
+    to_period_evidence: The git history of the register over the period, with the pull request that approved each entry.
+
+  - id: CTL-06
+    title: Fix at the cause, with a regression test
+    statement: A code-level flaw is fixed at its cause in a single reviewed change, with a test that runs the original exploit against the old and the new code.
+    criteria: [CC8.1, CC7.1]
+    evidence: [VF-WRITEUP, VF-PR-DRAFT, VF-EXPLOITS, VF-BRANCHES, VF-SCANNERS]
+    auditor_still_needs:
+      - Findings from a real system, with the date found, the date fixed and the severity.
+      - Review and approval of each fix by a second person. The pull requests are drafts.
+      - An independent penetration test or scan report as the source of findings.
+    to_period_evidence: Open the pull requests, then track real findings in an issue tracker with dates for the period.
+
+  - id: CTL-07
+    title: Secrets stay out of source
+    statement: The working tree and the git history are scanned for secrets on every change, and a finding fails the build.
+    criteria: [CC6.1]
+    evidence: [SP-GATE-RUN, SP-CONTROL-RUN, VF-SCANNERS]
+    auditor_still_needs:
+      - Where secrets are actually kept, who can read them, and how they are rotated.
+      - Push protection or an equivalent setting on the hosting platform, exported from the live settings.
+      - What happened the last time a secret was found, including revocation.
+    to_period_evidence: Retain the secret scan results from the workflow runs for the period.
+
+  - id: CTL-08
+    title: Pinned pipeline supply chain
+    statement: Third-party actions are pinned to commit ids, scanner binaries are verified by checksum before use, and the workflow token is read-only.
+    criteria: [CC6.8]
+    evidence: [SP-TOOLS, SP-WORKFLOW, SP-CONTROL-RUN, CB-INSTALL, SA-CHECKS]
+    auditor_still_needs:
+      - Endpoint and server protection against malicious software, which is the larger part of this criterion.
+      - Who may change a pin, and review of those changes.
+      - Runner logs showing the checksum verification actually ran.
+    to_period_evidence: Retain workflow logs for the period and the review history of every pin change.
+
+  - id: CTL-09
+    title: Storage is private by default
+    statement: Stored data cannot be made public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing.
+    criteria: [CC6.1, CC6.6]
+    evidence: [CB-BUCKET, CB-TESTS, CB-RESULTS]
+    auditor_still_needs:
+      - The settings as read from the live account. Nothing has been applied.
+      - Account-level controls that this module leaves out, such as an account-wide public access block.
+      - An outside-in test, for example an anonymous request that is refused.
+    to_period_evidence: Apply it, then record the live configuration on a schedule with a configuration recorder.
+
+  - id: CTL-10
+    title: Least-privilege read access
+    statement: Read access to stored data is granted through one role that only named principals may assume, with list and get on one bucket.
+    criteria: [CC6.3, CC6.1]
+    evidence: [CB-IAM, CB-TESTS, CB-RESULTS]
+    auditor_still_needs:
+      - The list of people and services that hold the role, and who approved each.
+      - Periodic access reviews, and removal of access for leavers.
+      - How the policies evaluate in a real account. Only the policy documents were tested.
+    to_period_evidence: Apply it, then keep access review records and the identity provider's assignment history.
+
+  - id: CTL-11
+    title: Encryption at rest and in transit
+    statement: Stored data is encrypted by default, requests without TLS are denied, and the secret application encrypts in the browser so its server holds ciphertext only.
+    criteria: [CC6.1, CC6.7]
+    evidence: [CB-BUCKET, CB-TLS-RULE, CB-RESULTS, SA-CRYPTO, SA-HEADERS, SA-CHECKS]
+    auditor_still_needs:
+      - Encryption settings as read from the live account. No policy check enforces encryption at rest, only a terraform test asserts it.
+      - Key management, including who can use a key, rotation and what happens on compromise.
+      - TLS as actually served, including the redirect and HSTS, which were never observed.
+    to_period_evidence: Deploy, then run the outside-in check on a schedule and keep its results.
+
+  - id: CTL-12
+    title: Hardened application edge
+    statement: The application accepts one request shape per endpoint, serves a strict content security policy, and declares a per-address rate limit.
+    criteria: [CC6.6]
+    evidence: [SA-VALIDATE, SA-HEADERS, SA-CHECKS]
+    auditor_still_needs:
+      - The headers and rate limit as enforced by the host. Both are declared in files and unobserved.
+      - Network-level protections and their configuration, which a repository does not hold.
+      - An independent penetration test of the deployed application.
+    to_period_evidence: Deploy, then keep the results of the live check from each release.
+
+  - id: CTL-13
+    title: Logs are produced for later monitoring
+    statement: Access to stored data is logged to a separate bucket, and the application logs security-relevant events without recording secrets.
+    criteria: [CC7.2]
+    evidence: [CB-BUCKET, SA-LOG, SA-OPERATIONS]
+    notes: Producing logs is a precondition for this criterion, not the criterion. Nothing here watches the logs.
+    auditor_still_needs:
+      - Alert rules, who receives them, and proof that someone looked.
+      - Log samples from the period, and how long logs are kept.
+      - An anomaly that was detected and analyzed, from first alert to conclusion.
+    to_period_evidence: Deploy, set up alerting, and retain the alerts and the response to each for the period.
+
+  - id: CTL-14
+    title: Threat model per system
+    statement: Before release, each system has a written threat model in which every threat has a mitigation or an explicit acceptance, and mitigations are tied to checks.
+    criteria: [CC3.2]
+    evidence: [SA-THREAT-MODEL, SA-CHECKS]
+    notes: This is risk analysis for one system. The criterion is about risk to the organization's objectives as a whole.
+    auditor_still_needs:
+      - An organization-level risk assessment with an owner, a method and a date.
+      - A risk register, and management's sign-off on each accepted risk.
+      - A review of the model by someone other than its author.
+    to_period_evidence: Review the model on a schedule and at each significant change, and keep the dated reviews.
+
+  - id: CTL-15
+    title: Vulnerability disclosure route
+    statement: Outside parties have a published route to report a vulnerability, and there is a written procedure for handling a report.
+    criteria: [CC2.3]
+    evidence: [SA-SECURITY-MD, SA-SECURITY-TXT, SA-OPERATIONS, SA-CHECKS]
+    auditor_still_needs:
+      - The route working on a published repository and a deployed site. Neither exists yet.
+      - Reports received in the period and how each was handled.
+      - The rest of external communication, such as customer commitments, terms and incident notices.
+    to_period_evidence: Publish, switch on private reporting, and keep the record of each report and response.
+
+  - id: CTL-16
+    title: Confidential data is identified
+    statement: Every storage resource must carry a data classification tag, and each system documents which of its data is confidential.
+    criteria: [C1.1]
+    evidence: [CB-TAG-RULE, CB-RESULTS, SA-THREAT-MODEL]
+    auditor_still_needs:
+      - A data classification policy that defines the labels and how each must be handled.
+      - A data inventory covering every place confidential information is kept.
+      - Proof that the label on a real resource matches the data in it. A tag can be wrong.
+    to_period_evidence: Apply it, then report on tags from the live account on a schedule.
+
+  - id: CTL-17
+    title: Confidential data is disposed of
+    statement: A secret is deleted when it is read or when it expires, and old object versions and logs expire by lifecycle rule.
+    criteria: [C1.2]
+    evidence: [SA-STORE, SA-SWEEP, CB-BUCKET, SA-CHECKS]
+    auditor_still_needs:
+      - A retention schedule that says how long each kind of data is kept and why.
+      - Proof of deletion on the real store, including backups and the provider's own copies.
+      - The scheduled sweep seen running. It has never run on a schedule.
+    to_period_evidence: Deploy, then keep the sweep function's log for the period.
+
+  - id: CTL-18
+    title: Stored objects can be recovered
+    statement: Object versions are kept and a bucket cannot be force-destroyed, so an accidental delete or overwrite can be undone.
+    criteria: [A1.2]
+    evidence: [CB-BUCKET, CB-TESTS, CB-RESULTS]
+    notes: Versioning in the same bucket is not a backup. Cross-region replication is suppressed in that repository as out of scope.
+    auditor_still_needs:
+      - Backups held somewhere a single failure or a single compromised account cannot reach.
+      - Recovery objectives, and the backup job history against them.
+      - A restore that was actually performed, which is criterion A1.3 and has no evidence here.
+    to_period_evidence: Apply it, add a backup outside the account, and keep the backup job history.
+
+# Things no repository can supply, whatever is added to it. These apply to every
+# control above, on top of each control's own `auditor_still_needs`.
+out_of_reach:
+  - what: An independent examiner
+    why: This collector is run by the party it reports on. In an examination the auditor chooses the samples, inspects the systems directly and forms the opinion.
+  - what: A defined system and a period
+    why: A report covers a described system, with boundaries, over stated dates. Four demonstration repositories are not a service anyone relies on, and there is no period.
+  - what: Populations and samples
+    why: Operating effectiveness is tested by sampling from a complete population, such as every change merged in the period. A repository that was never pushed has no population.
+  - what: People and process evidence
+    why: Hiring, training, policy acknowledgement, performance management and management review leave their records in HR systems and meetings, not in git.
+  - what: Access reviews and account lifecycle
+    why: Who has access, who approved it and when it was last reviewed live in an identity provider and its tickets.
+  - what: Vendor and subservice organization management
+    why: GitHub, AWS and the hosting platform would be subservice organizations. Their own assurance reports, and the controls they expect of their customers, would have to be obtained and reviewed.
+  - what: Incident response records
+    why: An incident log, post-incident reviews and exercises need incidents or rehearsals. Neither has happened.
+  - what: Management's assertion
+    why: The report rests on management's written assertion about its system. There is no management here to make one.
+
+# Criteria no control here supports. Every valid id that is not mapped above
+# must appear below, by id or by whole series. `reach` says why:
+#   needs-organization     only people, governance, facilities or vendors can evidence it
+#   needs-running-system   a deployed, operated system could evidence it; nothing is deployed
+#   category-not-in-scope  the whole category is outside this map
+not_evidenced:
+  - id: GAP-GOVERNANCE
+    series: [CC1]
+    reach: needs-organization
+    why: Integrity, board oversight, structure, competence and accountability are properties of an organization and its people. There is no organization here, only repositories.
+    auditor_would_ask_for: Code of conduct and signed acknowledgements, board or owner meeting minutes, an organization chart, job descriptions, hiring and background check records, performance reviews.
+
+  - id: GAP-INTERNAL-COMMS
+    criteria: [CC2.1, CC2.2]
+    reach: needs-organization
+    why: These are about information flowing to the people who run controls, and about telling staff their responsibilities. A repository has no staff.
+    auditor_would_ask_for: Security policies and proof they were distributed, security awareness training records, onboarding material.
+
+  - id: GAP-RISK-PROCESS
+    criteria: [CC3.1, CC3.3, CC3.4]
+    reach: needs-organization
+    why: Stating objectives, considering fraud and assessing business change are management activities. A threat model for one application does not cover them.
+    auditor_would_ask_for: The documented risk assessment method, the dated risk assessment, fraud risk considerations, and how a significant change triggers a reassessment.
+
+  - id: GAP-CONTROL-MONITORING
+    series: [CC4]
+    reach: needs-organization
+    why: This is management checking its own controls and reporting deficiencies. The negative controls in these repositories test a gate, which is narrower.
+    closest_here: Each repository has fixtures its gate must fail on. That shows a check can fail. It is not an evaluation of a control environment.
+    auditor_would_ask_for: Internal audit or control self-assessment results, a deficiency log, and evidence that deficiencies reached the people responsible.
+
+  - id: GAP-CONTROL-ACTIVITIES
+    series: [CC5]
+    reach: needs-organization
+    why: These ask how the organization selects controls against its risks and deploys them through policy. The repositories contain controls, not the selection process or the policies.
+    closest_here: The gate policy file and the custom policy rules are technology controls of the kind CC5.2 expects, with no policy document above them.
+    auditor_would_ask_for: The policy set, its approval and review dates, and the mapping from assessed risks to chosen controls.
+
+  - id: GAP-ACCOUNT-LIFECYCLE
+    criteria: [CC6.2]
+    reach: needs-organization
+    why: Registering, authorizing and removing accounts needs a population of people and accounts. No identity provider or account list exists here.
+    auditor_would_ask_for: The list of joiners, movers and leavers in the period, access request tickets with approvals, and proof that leavers lost access on time.
+
+  - id: GAP-PHYSICAL
+    criteria: [CC6.4, CC6.5]
+    reach: needs-organization
+    why: Physical access and disposal of physical media cannot be shown by source code.
+    auditor_would_ask_for: The cloud provider's own SOC report for the data centers, office access records where relevant, and asset disposal records.
+
+  - id: GAP-INCIDENT-RESPONSE
+    criteria: [CC7.3, CC7.4, CC7.5]
+    reach: needs-running-system
+    why: Evaluating events, responding to incidents and recovering need events and incidents, or at least a rehearsal. Nothing is deployed, so nothing has happened.
+    closest_here: The secret application documents how to take the service down and what to do when a vulnerability is reported. It is written, not exercised.
+    auditor_would_ask_for: An incident response plan, the incident log for the period, a post-incident review, and a tabletop exercise if there were no incidents.
+
+  - id: GAP-BUSINESS-RISK
+    criteria: [CC9.1]
+    reach: needs-organization
+    why: Mitigating business disruption is continuity planning and insurance, which belong to an organization.
+    auditor_would_ask_for: A business continuity plan, its last test, and insurance cover where it is used as mitigation.
+
+  - id: GAP-VENDORS
+    criteria: [CC9.2]
+    reach: needs-organization
+    why: Vendor management means assessing the companies relied on. Pinning a third-party action to a commit id controls what code runs. It does not assess the vendor.
+    auditor_would_ask_for: A vendor inventory, each critical vendor's assurance report and its review, and security terms in contracts.
+
+  - id: GAP-AVAILABILITY-OPS
+    criteria: [A1.1, A1.3]
+    reach: needs-running-system
+    why: Capacity monitoring and recovery testing need something running and something to restore. Nothing has been deployed or restored.
+    auditor_would_ask_for: Capacity and usage dashboards with alert thresholds, and the record of a recovery test with its result.
+
+  - id: GAP-PROCESSING-INTEGRITY
+    series: [PI1]
+    reach: category-not-in-scope
+    why: These are judged against documented specifications of what a system processes for its customers. Input validation and passing tests exist here, but there are no customers and no processing commitments to judge them against.
+    auditor_would_ask_for: Processing specifications given to customers, reconciliation and error handling records, and output completeness checks.
+
+  - id: GAP-PRIVACY
+    series: [P1, P2, P3, P4, P5, P6, P7, P8]
+    reach: category-not-in-scope
+    why: Privacy criteria cover notice, consent, collection, use, access, disclosure, quality and complaints for personal information. Nothing here collects personal information, and the secret application is designed to have no accounts. Avoiding collection is a design choice, not evidence of a privacy program.
+    auditor_would_ask_for: A privacy notice, consent records, a record of processing, data subject request logs, breach notification procedures, and vendor privacy commitments.

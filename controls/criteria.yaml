@@ -1,0 +1,179 @@
+# Valid Trust Services Criteria ids, with a short paraphrase of each.
+#
+# The criteria text and the points of focus belong to the AICPA and are NOT
+# reproduced here. Each line below is this repository's own summary, written to
+# tell the ids apart. It is not a substitute for the official wording. Read the
+# official document before relying on any of it:
+#
+#   "2017 Trust Services Criteria (With Revised Points of Focus - 2022)"
+#   https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+#
+# What was checked, and when, is recorded in DIRECTION.md section 5.
+# The privacy section headings (P1.0 to P8.0) are headings, not criteria, and
+# are left out on purpose.
+
+reference:
+  title: "2017 Trust Services Criteria (With Revised Points of Focus - 2022)"
+  publisher: AICPA
+  url: https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022
+  ids_checked_on: "2026-11-16"
+
+categories:
+  security:
+    name: Security
+    note: The common criteria. Every SOC 2 examination includes them.
+  availability:
+    name: Availability
+    note: Optional category. Its criteria are added to the common criteria.
+  confidentiality:
+    name: Confidentiality
+    note: Optional category. Its criteria are added to the common criteria.
+  processing_integrity:
+    name: Processing Integrity
+    note: Optional category. Its criteria are added to the common criteria.
+  privacy:
+    name: Privacy
+    note: Optional category. Its criteria are added to the common criteria.
+
+series:
+  - id: CC1
+    category: security
+    topic: Control environment
+    criteria:
+      CC1.1: Leadership shows, in practice, that integrity and ethics matter.
+      CC1.2: A board that is independent of management oversees internal control.
+      CC1.3: Management sets up structure, reporting lines and who is responsible for what.
+      CC1.4: The organization hires, trains and keeps people who are competent for their roles.
+      CC1.5: People are held to account for their control responsibilities.
+  - id: CC2
+    category: security
+    topic: Communication and information
+    criteria:
+      CC2.1: Good-quality information is produced and used to run the controls.
+      CC2.2: Objectives and control responsibilities are communicated inside the organization.
+      CC2.3: The organization communicates with outside parties about matters that affect its controls.
+  - id: CC3
+    category: security
+    topic: Risk assessment
+    criteria:
+      CC3.1: Objectives are stated clearly enough that risks to them can be identified.
+      CC3.2: Risks to the objectives are identified and analyzed to decide how to manage them.
+      CC3.3: Fraud is considered when assessing risk.
+      CC3.4: Changes that could significantly affect internal control are identified and assessed.
+  - id: CC4
+    category: security
+    topic: Monitoring activities
+    criteria:
+      CC4.1: Ongoing or separate evaluations check that controls exist and work.
+      CC4.2: Control deficiencies are evaluated and reported promptly to those who must fix them.
+  - id: CC5
+    category: security
+    topic: Control activities
+    criteria:
+      CC5.1: Control activities are chosen to bring risks down to an acceptable level.
+      CC5.2: General control activities over technology are chosen and developed.
+      CC5.3: Control activities are put in place through policies and the procedures that carry them out.
+  - id: CC6
+    category: security
+    topic: Logical and physical access controls
+    criteria:
+      CC6.1: Logical access software, infrastructure and architecture protect information assets from security events.
+      CC6.2: New accounts are registered and authorized before access is given, and access is removed when no longer authorized.
+      CC6.3: Access is granted, changed and removed by role, with least privilege and separation of duties in mind.
+      CC6.4: Physical access to facilities and protected assets is limited to authorized people.
+      CC6.5: Protections on physical assets are dropped only after the data on them can no longer be read.
+      CC6.6: Logical access measures protect against threats from outside the system boundary.
+      CC6.7: Sending, moving and removing information is limited to authorized parties, and it is protected on the way.
+      CC6.8: Controls prevent, or detect and act on, unauthorized or malicious software.
+  - id: CC7
+    category: security
+    topic: System operations
+    criteria:
+      CC7.1: Detection and monitoring find configuration changes that add vulnerabilities, and exposure to newly discovered ones.
+      CC7.2: System components are monitored for anomalies, which are analyzed to decide whether they are security events.
+      CC7.3: Security events are evaluated to decide whether they are incidents, and action follows.
+      CC7.4: Incidents are handled through a defined response program that covers understanding, containing, fixing and communicating.
+      CC7.5: Activities to recover from security incidents are identified, developed and carried out.
+  - id: CC8
+    category: security
+    topic: Change management
+    criteria:
+      CC8.1: Changes to infrastructure, data, software and procedures are authorized, designed, documented, tested, approved and implemented.
+  - id: CC9
+    category: security
+    topic: Risk mitigation
+    criteria:
+      CC9.1: Mitigations are chosen for risks that come from possible business disruption.
+      CC9.2: Risks from vendors and business partners are assessed and managed.
+  - id: A1
+    category: availability
+    topic: Additional criteria for availability
+    criteria:
+      A1.1: Capacity and usage are monitored and evaluated so demand can be met.
+      A1.2: Environmental protections, backups and recovery infrastructure are designed, run and monitored.
+      A1.3: Recovery plan procedures are tested.
+  - id: C1
+    category: confidentiality
+    topic: Additional criteria for confidentiality
+    criteria:
+      C1.1: Confidential information is identified and kept protected.
+      C1.2: Confidential information is disposed of when it should be.
+  - id: PI1
+    category: processing_integrity
+    topic: Additional criteria for processing integrity
+    criteria:
+      PI1.1: Quality information about what the system processes, and to what specification, is obtained and communicated.
+      PI1.2: Policies and procedures govern system inputs, including completeness and accuracy.
+      PI1.3: Policies and procedures govern system processing.
+      PI1.4: Outputs are delivered completely, accurately and on time.
+      PI1.5: Inputs, items in processing and outputs are stored completely, accurately and on time.
+  - id: P1
+    category: privacy
+    topic: Notice and communication of objectives
+    criteria:
+      P1.1: Data subjects are given notice of the privacy practices, and of changes to them.
+  - id: P2
+    category: privacy
+    topic: Choice and consent
+    criteria:
+      P2.1: Data subjects are told their choices about their personal information, and consent is obtained.
+  - id: P3
+    category: privacy
+    topic: Collection
+    criteria:
+      P3.1: Personal information is collected only in line with the stated privacy objectives.
+      P3.2: Where explicit consent is needed, it is requested and obtained before collection.
+  - id: P4
+    category: privacy
+    topic: Use, retention and disposal
+    criteria:
+      P4.1: Personal information is used only for the stated purposes.
+      P4.2: Personal information is kept only as long as the privacy objectives require.
+      P4.3: Personal information is disposed of securely.
+  - id: P5
+    category: privacy
+    topic: Access
+    criteria:
+      P5.1: Authenticated data subjects can see, and get copies of, the personal information held about them.
+      P5.2: Personal information is corrected or amended at the data subject's request, and third parties are told.
+  - id: P6
+    category: privacy
+    topic: Disclosure and notification
+    criteria:
+      P6.1: Personal information goes to third parties only with the data subject's prior consent.
+      P6.2: A record of authorized disclosures is kept.
+      P6.3: A record of unauthorized disclosures, including breaches, is kept.
+      P6.4: Vendors with access to personal information give privacy commitments, and their compliance is assessed.
+      P6.5: Vendors commit to report actual or suspected unauthorized disclosures.
+      P6.6: Breaches and incidents are notified to affected data subjects, regulators and others.
+      P6.7: On request, data subjects get an account of the personal information held and disclosed.
+  - id: P7
+    category: privacy
+    topic: Quality
+    criteria:
+      P7.1: Personal information is kept accurate, current, complete and relevant.
+  - id: P8
+    category: privacy
+    topic: Monitoring and enforcement
+    criteria:
+      P8.1: Inquiries, complaints and disputes are handled and resolved, and compliance is monitored.
