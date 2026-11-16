@@ -280,22 +280,25 @@ accepted, and whether a personal address is enough, is unknown. This
 repository does not use Vanta. Opening an account is the owner's decision, and
 there is no cloud account or identity provider here for it to read.
 
-## One correction to the advice this was built from
+## Two notes on the advice this was built from
 
-As summarized to the agent that built this, the advice describes five SOC 2
-"principles" of equal standing and suggests a repository project can show all
-five. Three things are off:
+The advice says "SOC 2 is built on five core principles, known as the Trust
+Services Criteria", marks Security as "the only required criterion for all
+SOC 2 audits", and then maps DevSecOps practices to all five, including
+Privacy (for example "Use data anonymization scripts in non-production
+environments"). It gets the required-versus-optional split right. Two things
+are worth adding:
 
-- The current criteria document calls them categories. "Principles" is the
-  older name.
-- They are not equal. The common criteria apply to every report. The other
-  four categories are optional (see the paragraph near the top).
+- The current criteria document calls the five "categories". "Principles" is
+  the older name. Security is covered by the common criteria (CC1 to CC9),
+  which apply to every report.
 - A repository can show design evidence for parts of Security, and here a
   little of Confidentiality and Availability. It cannot show Privacy. Those
   criteria are about notice, consent, access requests and disclosure of
   personal information, and they need an organization that collects personal
-  information from real people. None of that exists here, and the map says so
-  instead of stretching a mapping to fill the row.
+  information from real people. Anonymizing test data is good practice, but it
+  is not evidence against the Privacy criteria. None of that exists here, and
+  the map says so instead of stretching a mapping to fill the row.
 
 ## Run it
 

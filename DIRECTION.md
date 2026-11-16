@@ -115,6 +115,12 @@ Real failures from this run, in the order they happened.
    Linux fresh-clone attempt stopped at `python3 -m venv`, which that
    distribution does not ship. The second attempt ran what could run without
    one and recorded what could not (section 5).
+10. **The orchestrating agent misquoted the advice.** The builder was told
+   the advice gives the five categories "equal standing". The advice says
+   Security is "the only required criterion for all SOC 2 audits", so the
+   first README section corrected a claim the advice never made. The
+   orchestrator checked the section against the pasted text after the build
+   and rewrote it to quote the advice directly.
 
 ## 5. Verification
 
@@ -204,7 +210,8 @@ Not verified:
   re-run their scanners, Terraform or test suites, so it cannot say their
   reports are still reproducible. See `hashed_only` in `controls/sources.yaml`.
 - The original pasted advice was not available to the agent that built this.
-  The "correction" section of the README answers a summary of it.
+  The orchestrating agent, which had it, rewrote the README's "notes on the
+  advice" section to quote it (section 4, entry 10).
 
 ## 6. Out of scope
 
