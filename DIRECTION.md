@@ -258,26 +258,33 @@ What was checked outside the code, on 2026-11-16:
 - **actionlint checksum.** Read from
   `https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_checksums.txt`.
 
-Fresh-clone check, 2026-11-16, of commit `b1213a6`:
+Fresh-clone check after the cross-vendor review fixes, 2026-11-16, of commit
+`379e6b3`:
 
 - **Windows.** Cloned into an empty temporary folder, new `.venv` with Python
   3.11, `pip install --require-hashes -r requirements.txt`. `python demo.py`
-  exited 0 with every evidence repository reported as not found and the
-  negative controls all rejected. `python demo.py --check` exited 0 and left
-  the clone unchanged. `python -m pytest -q` gave 89 passed, 4 skipped: three
-  tests that need the evidence repositories side by side, and the actionlint
-  test, because actionlint was not on PATH in the clone. From the same clone,
-  `python demo.py --check --strict --sources-root` pointed at the real
-  repositories exited 0 with every item matching the manifest.
+  exited 0 with every evidence repository reported as not found and 9 of 9
+  negative controls rejected. `python demo.py --check` exited 0. Neither
+  changed a file in the clone. `python -m pytest -q` gave 103 passed, 7
+  skipped: six tests that need the evidence repositories side by side, and
+  the actionlint test, because actionlint was not on PATH in the clone. From
+  the same clone, `python demo.py --check --sources-root` pointed at the real
+  repositories exited 0 with 35 of 35 items matching the manifest. Three of
+  those repositories had new commits past their pins at the time (they were
+  being fixed in the same review round), so `--strict` would fail on the
+  `head-moved` warning, as designed. The pins were deliberately not moved.
 - **In the working copy**, side by side with the evidence repositories and
-  with `ACTIONLINT_BIN` set: 93 passed, 0 skipped.
+  with `ACTIONLINT_BIN` set: 110 passed, 0 skipped.
 - **Linux (WSL, Python 3.12.3, git 2.43.0).** Cloned into a temporary folder.
-  `python3 -m venv` failed there (no ensurepip) and pip was absent, so the
-  pinned dependencies could not be installed and pytest could not run. With
-  the system PyYAML 6.0.1: `python3 demo.py` exited 0, `python3 demo.py
-  --check` exited 0, and `--check --strict` against the real repositories
-  exited 0 with every item matching the manifest that was recorded on
-  Windows. The temporary clones were deleted.
+  There is still no `venv` module and no pip there, so the pinned
+  dependencies could not be installed and pytest could not run. With the
+  system PyYAML 6.0.1: `python3 demo.py` exited 0 with 9 of 9 negative
+  controls rejected, `python3 demo.py --check` exited 0, and `--check`
+  against the real repositories exited 0 with 35 of 35 items matching the
+  manifest recorded on Windows. Both temporary clones were deleted.
+
+The first build's fresh-clone check, of commit `b1213a6`, gave 89 passed and
+4 skipped on Windows, and the same Linux result.
 
 Not verified:
 
