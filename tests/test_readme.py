@@ -15,11 +15,11 @@ def one_line(path):
 def test_counts_written_as_words_match_the_files():
     cmap = load_map(ROOT / "controls" / "control-map.yaml", ROOT / "controls" / "sources.yaml", CRITERIA)
     readme, direction = one_line(ROOT / "README.md"), one_line(ROOT / "DIRECTION.md")
-    assert len(cmap.sources) == 4 and "four other repositories" in readme
+    assert len(cmap.sources) == 5 and "five other repositories" in readme
     assert len(EVIDENCE_TYPES) == 4 and "Evidence comes in four types" in readme
     assert len(cmap.criteria.categories) == 5 and "five categories" in readme
     rechecks = [check for source in cmap.sources.values() for check in source.get("rechecks") or []]
-    assert len(rechecks) == 4 and "four commands that only compare" in direction
+    assert len(rechecks) == 5 and "five commands that only compare" in direction
     series = [sid for sid, info in cmap.criteria.series.items() if info["category"] == "security"]
     assert series == [f"CC{n}" for n in range(1, 10)] and "(CC1 to CC9)" in readme
 

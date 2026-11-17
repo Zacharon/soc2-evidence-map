@@ -19,11 +19,11 @@
 sources:
   secure-pipeline:
     dir: secure-pipeline
-    commit: 7328499ab2f8c0bb4acd69ecd85714d0eb34160d
+    commit: abf7b6a018893adf14d2d5dd277c2899a8f0f570
     summary: GitHub Actions security gate, policy file, exception register, branch ruleset.
     limits:
       - The workflow has never run on GitHub. Nothing has been pushed.
-      - The branch ruleset is committed but not applied, and has not been accepted by the GitHub API.
+      - Both branch rulesets are committed but not applied, and have not been accepted by the GitHub API. With one maintainer, the owner bypasses code-owner review on every change to the gate's own files.
       - The image stage has never run. The built container image has never been scanned.
       - Reports come from one local run on Windows with the scanner database as it was that day.
     rechecks:
@@ -36,13 +36,14 @@ sources:
 
   cloud-baseline:
     dir: cloud-baseline
-    commit: 3c838448b6ce3525f6a3b7908d4ef4e16c4a70d1
+    commit: fb91d61f5d9113507307f38243adf024aa579c46
     summary: Terraform for a private encrypted S3 bucket and a read-only role, with a policy-as-code gate.
     limits:
       - Nothing has been applied to AWS. No account or credential exists for it.
       - Every check ran offline against a plan and a mocked provider. Real IAM evaluation was never observed.
       - The workflow has never run on GitHub.
       - No policy check enforces encryption at rest. Only a terraform test asserts it.
+      - The branch ruleset is committed but not applied. The optional admin lock is off by default and the scanned example does not set it.
     rechecks: []
     hashed_only: >-
       Nothing is re-run. Regenerating the report needs Terraform, the AWS
@@ -51,7 +52,7 @@ sources:
 
   vuln-fix-log:
     dir: vuln-fix-log
-    commit: 21f37c52a7b2d4bd8722793101a94198a0d49bda
+    commit: d396e2774c1c2b32e50eeff1bf67f370f8e54a67
     summary: Six planted vulnerabilities, each with an exploit, a fix, regression tests and a pull request draft.
     limits:
       - The flaws were planted in a toy application. This is not remediation of findings in a real system.
@@ -69,27 +70,43 @@ sources:
 
   secure-app:
     dir: secure-app
-    commit: 17885e636ee1e4370f425a50518b73b4178d8064
+    commit: 6c8084b9e83f1a23c2ca8866a21d8309664451c4
     summary: One-time secret application with a threat model, security headers, checks and a deploy script.
     limits:
       - The application is not deployed. No behaviour on the hosting platform has been observed.
       - Headers, TLS, rate limiting and the hourly sweep are declared in files and were never seen operating.
       - Monitoring and the take-down procedure are written down, not set up.
+      - The branch ruleset is committed but not applied.
       - The workflow has never run on GitHub.
     rechecks:
       - id: sa-readme-facts
         argv: [node, scripts/readme-facts.mjs, --check]
         proves: The facts table in that README still matches its code, lockfile and committed report.
     hashed_only: >-
-      The test suite and the twenty security checks are not re-run. They need
-      the Node dependencies installed.
+      The test suite and the twenty-two security checks are not re-run. They
+      need the Node dependencies installed.
+
+  threat-models:
+    dir: threat-models
+    commit: f1e3f22fc9171aa6653956b7735cce2697bd30d4
+    summary: >-
+      Threat models of the other three repositories (STRIDE, MITRE ATT&CK, kill
+      chains, rated risks), kept as data and validated against those
+      repositories at pinned commits, with ranked findings tracked to a status.
+    limits:
+      - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
+      - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.
+      - One author wrote the models and the validator, and the owner has not reviewed them. The validator catches inconsistency, not a blind spot.
+      - The workflow has never run on GitHub.
+    rechecks:
+      - id: tm-validate
+        argv: [python, demo.py, --check, --require-siblings]
+        proves: Every model still validates, every evidence pointer resolves at the pinned commits of the modelled repositories, and the generated Markdown matches the data.
+    hashed_only: >-
+      Only the check above is re-run. The Mermaid parser step needs Node
+      packages installed and is skipped by that command when they are absent.
 
 # Repositories this map would point at once they exist. A pending source has no
 # pin and no evidence items. The gap report lists it so its absence is visible.
-pending_sources:
-  threat-models:
-    reason: >-
-      A threat model repository was being built at the same time as this one
-      and held no commit when evidence was collected. It would add system-level
-      risk analysis under CC3.2. Until it is pinned here, nothing in this map
-      relies on it.
+# None is pending: threat-models was moved into `sources` when it was pinned.
+pending_sources: {}

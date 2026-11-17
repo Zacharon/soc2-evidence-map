@@ -112,7 +112,7 @@ def test_negative_control_a_manifest_that_does_not_match_the_map_is_rejected_off
 
 
 def test_negative_control_moving_a_pin_without_recollecting_is_rejected_offline(in_copy):
-    edit(in_copy.root / "controls" / "sources.yaml", "commit: 7328499ab2f8c0bb4acd69ecd85714d0eb34160d", "commit: " + "a" * 40)
+    edit(in_copy.root / "controls" / "sources.yaml", "commit: abf7b6a018893adf14d2d5dd277c2899a8f0f570", "commit: " + "a" * 40)
     code, result = in_copy("--check")
     assert code == 1 and "commit-mismatch" in codes(result)
 
@@ -246,11 +246,15 @@ def _ctl04_and_policy_expectation():
 
 
 def test_ctl04_states_the_threshold_that_the_policy_expectation_pins():
-    """Finding 3 of the cross-vendor review: CTL-04 said any HIGH or CRITICAL fails, and the policy only reports unfixed ones."""
+    """Finding 3 of the cross-vendor review: CTL-04 must state the threshold the pinned policy has.
+
+    At the first pin the policy only reported unfixed findings. At the current pin it fails them, and UNKNOWN too.
+    """
     _, statement, quoted = _ctl04_and_policy_expectation()
-    assert quoted == ['unfixed = "report"'], "SP-POLICY must quote the policy's unfixed setting"
-    assert "only when a fixed version has been published" in statement
-    assert "no published fix is only reported" in statement
+    assert quoted == ['unfixed = "fail"'], "SP-POLICY must quote the policy's unfixed setting"
+    assert "CRITICAL, HIGH or UNKNOWN finding fails the build" in statement
+    assert "whether or not a fix is published" in statement
+    assert "only reported" not in statement
     assert "exception register" in statement and "fixtures/insecure" in statement
 
 
@@ -263,11 +267,14 @@ def test_ctl04_statement_matches_the_policy_at_the_pinned_commit():
     policy = tomllib.loads(
         evidence.read_blob(real_sources_root() / source["dir"], source["commit"], "security/policy.toml").decode("utf-8")
     )
-    assert sorted(policy["gate"]["fail_on"]) == ["CRITICAL", "HIGH"]
+    named = " or ".join([", ".join(policy["gate"]["fail_on"][:-1]), policy["gate"]["fail_on"][-1]])
+    assert f"{named} finding fails the build" in statement
     if policy["gate"]["unfixed"] == "report":
         assert "no published fix is only reported" in statement
     else:
-        assert "only reported" not in statement
+        assert "whether or not a fix is published" in statement and "only reported" not in statement
+    assert policy["stages"]["sast"]["min_confidence"] == "MEDIUM" and "only at MEDIUM confidence or higher" in statement
+    assert f"at least {policy['exceptions']['min_reason_chars']} characters" in statement
     assert policy["stages"]["sast"]["also_fail_on"] == ["MEDIUM"] and "MEDIUM" in statement
     assert f"at most {policy['exceptions']['max_days']} days" in statement
     assert [x["path"] for x in policy["scan"]["path_exclusions"]] == ["fixtures/insecure"]

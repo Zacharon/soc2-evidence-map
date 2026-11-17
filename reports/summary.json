@@ -1,23 +1,23 @@
 {
-  "controls": 18,
+  "controls": 22,
   "evidence_items": {
-    "total": 35,
-    "design": 28,
-    "check-run": 5,
+    "total": 49,
+    "design": 41,
+    "check-run": 6,
     "control-run": 2,
     "operating": 0
   },
   "evidence_by_repository": {
     "secure-pipeline": {
-      "total": 8,
-      "design": 6,
+      "total": 11,
+      "design": 9,
       "check-run": 1,
       "control-run": 1,
       "operating": 0
     },
     "cloud-baseline": {
-      "total": 9,
-      "design": 8,
+      "total": 12,
+      "design": 11,
       "check-run": 0,
       "control-run": 1,
       "operating": 0
@@ -30,8 +30,15 @@
       "operating": 0
     },
     "secure-app": {
-      "total": 13,
-      "design": 12,
+      "total": 15,
+      "design": 14,
+      "check-run": 1,
+      "control-run": 0,
+      "operating": 0
+    },
+    "threat-models": {
+      "total": 6,
+      "design": 5,
       "check-run": 1,
       "control-run": 0,
       "operating": 0
@@ -39,8 +46,8 @@
   },
   "criteria": {
     "valid_ids": 61,
-    "supported": 13,
-    "no_evidence": 48
+    "supported": 14,
+    "no_evidence": 47
   },
   "in_scope": {
     "categories": [
@@ -49,8 +56,8 @@
       "Confidentiality"
     ],
     "criteria": 38,
-    "supported": 13,
-    "no_evidence": 25
+    "supported": 14,
+    "no_evidence": 24
   },
   "categories": {
     "security": {
@@ -60,6 +67,7 @@
       "supported": [
         "CC2.3",
         "CC3.2",
+        "CC4.2",
         "CC6.1",
         "CC6.3",
         "CC6.6",
@@ -81,7 +89,6 @@
         "CC3.3",
         "CC3.4",
         "CC4.1",
-        "CC4.2",
         "CC5.1",
         "CC5.2",
         "CC5.3",
@@ -175,7 +182,11 @@
       "CTL-15",
       "CTL-16",
       "CTL-17",
-      "CTL-18"
+      "CTL-18",
+      "CTL-19",
+      "CTL-20",
+      "CTL-21",
+      "CTL-22"
     ],
     "control-run": [
       "CTL-03",
@@ -185,21 +196,20 @@
     "operating": []
   },
   "criteria_without_evidence_by_reach": {
-    "needs-organization": 20,
+    "needs-organization": 19,
     "needs-running-system": 5,
     "category-not-in-scope": 23
   },
   "out_of_reach_items": 8,
   "sources": {
-    "secure-pipeline": "7328499ab2f8c0bb4acd69ecd85714d0eb34160d",
-    "cloud-baseline": "3c838448b6ce3525f6a3b7908d4ef4e16c4a70d1",
-    "vuln-fix-log": "21f37c52a7b2d4bd8722793101a94198a0d49bda",
-    "secure-app": "17885e636ee1e4370f425a50518b73b4178d8064"
+    "secure-pipeline": "abf7b6a018893adf14d2d5dd277c2899a8f0f570",
+    "cloud-baseline": "fb91d61f5d9113507307f38243adf024aa579c46",
+    "vuln-fix-log": "d396e2774c1c2b32e50eeff1bf67f370f8e54a67",
+    "secure-app": "6c8084b9e83f1a23c2ca8866a21d8309664451c4",
+    "threat-models": "f1e3f22fc9171aa6653956b7735cce2697bd30d4"
   },
-  "pending_sources": [
-    "threat-models"
-  ],
-  "manifest_entries": 35,
+  "pending_sources": [],
+  "manifest_entries": 49,
   "negative_controls": {
     "total": 9,
     "rejected": 9,

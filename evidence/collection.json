@@ -1,30 +1,37 @@
 {
-  "collected_on": "2026-11-16",
+  "collected_on": "2026-11-17",
   "note": "Written by `python demo.py --collect`. Only `collected_on` changes when nothing else has.",
   "sources": {
     "cloud-baseline": {
-      "pinned_commit": "3c838448b6ce3525f6a3b7908d4ef4e16c4a70d1",
+      "pinned_commit": "fb91d61f5d9113507307f38243adf024aa579c46",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
-      "evidence_items": 9,
+      "evidence_items": 12,
       "hashed_only": "Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds."
     },
     "secure-app": {
-      "pinned_commit": "17885e636ee1e4370f425a50518b73b4178d8064",
+      "pinned_commit": "6c8084b9e83f1a23c2ca8866a21d8309664451c4",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
-      "evidence_items": 13,
-      "hashed_only": "The test suite and the twenty security checks are not re-run. They need the Node dependencies installed."
+      "evidence_items": 15,
+      "hashed_only": "The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed."
     },
     "secure-pipeline": {
-      "pinned_commit": "7328499ab2f8c0bb4acd69ecd85714d0eb34160d",
+      "pinned_commit": "abf7b6a018893adf14d2d5dd277c2899a8f0f570",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
-      "evidence_items": 8,
+      "evidence_items": 11,
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
+    "threat-models": {
+      "pinned_commit": "f1e3f22fc9171aa6653956b7735cce2697bd30d4",
+      "head_is_pinned_commit": true,
+      "worktree_clean": true,
+      "evidence_items": 6,
+      "hashed_only": "Only the check above is re-run. The Mermaid parser step needs Node packages installed and is skipped by that command when they are absent."
+    },
     "vuln-fix-log": {
-      "pinned_commit": "21f37c52a7b2d4bd8722793101a94198a0d49bda",
+      "pinned_commit": "d396e2774c1c2b32e50eeff1bf67f370f8e54a67",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 5,
@@ -44,6 +51,13 @@
       "id": "sp-readme-tables",
       "repo": "secure-pipeline",
       "command": "python scripts/readme_tables.py --check",
+      "status": "pass",
+      "detail": "exit code 0"
+    },
+    {
+      "id": "tm-validate",
+      "repo": "threat-models",
+      "command": "python demo.py --check --require-siblings",
       "status": "pass",
       "detail": "exit code 0"
     },

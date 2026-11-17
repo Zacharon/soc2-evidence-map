@@ -40,16 +40,20 @@ equivalent to a compliance platform. It says which small part is reproduced.
 | Processing Integrity: input validation in `secure-app` is not mapped to PI1.2 | Map it as design evidence | Those criteria are judged against processing commitments made to customers. There are none. The gap entry says what is closest |
 | CC7.2 is mapped with design-only evidence and a note | Leave it as a gap | Logs being produced is real and relevant, but it is a precondition, not monitoring. Mapping it with the note, and listing it under design-only controls, says exactly that |
 | Every evidence item must carry at least one `expect` check (a JSON pointer equals a value, or a file contains a string), and a test requires each item's checks to reject every other evidence file | Existence and hash only, which is what the first version allowed for most design items | The cross-vendor review showed that an item with no expectation accepted any file at its path. Redirecting SA-CRYPTO to SECURITY.md was collected without error. The checks are still shallow on purpose and the README says so |
-| Cheap re-runs are four commands that only compare. Everything else is hashed | Re-run each repository's `demo.py` | The machine had about 2 GB of free memory. Trivy, Checkov and Terraform were ruled out. What is run and what is only hashed is recorded in `controls/sources.yaml` and in `evidence/collection.json` |
+| Cheap re-runs are five commands that only compare. Everything else is hashed | Re-run each repository's `demo.py` | The machine had about 2 GB of free memory. Trivy, Checkov and Terraform were ruled out. What is run and what is only hashed is recorded in `controls/sources.yaml` and in `evidence/collection.json` |
 | A re-run uses the evidence repository's own `.venv` when it has one | This repository's interpreter | A repository's check needs that repository's dependencies. Found the hard way, see section 4 |
 | A re-run happens only on a clean checkout of the pinned commit | Run on whatever is there | Otherwise the result would describe different code from the evidence that was hashed |
 | The collection date lives in one field, `collected_on`, in `evidence/collection.json` | A timestamp in the manifest and the reports | Reruns must not churn. A test recollects with another date and requires the manifest and reports to be byte-identical |
 | Negative controls are whole fixture maps run through the real pipeline against throwaway git repositories | Unit tests of the validator only | The claim is about the pipeline. A case counts only if the expected problem code is reported and no other error is, and a positive control must be accepted |
 | `demo.py` runs the negative controls every time | Tests only | The README states how many were rejected. That number has to come from a run |
 | The sibling repositories are located by folder name under a configurable root | Absolute paths. Git submodules | No absolute path is committed. Submodules would need the repositories published first |
-| The threat model repository is listed as pending, with no evidence | Wait for it. Leave it out silently | It held no commit when evidence was collected. A pending entry makes the absence visible and the later change small |
+| The threat model repository was listed as pending, with no evidence, until it was pinned | Wait for it. Leave it out silently | The first collection did not include it. This note was later found to be stale: threat-models had commits by then, and the check that it had none was wrong (section 4, entry 18). A pending entry makes the absence visible and the later change small |
 | The exact published id set is frozen in `controls/published-ids.txt` with its source, and its SHA-256 is recorded in `soc2map/model.py`. `criteria.yaml` must hold exactly that set. The paraphrases are this repository's own | A count of ids. Copy the criteria text | The cross-vendor review showed that a count let CC6.99 replace CC6.8 unnoticed. The text belongs to the AICPA. A test fails if the criteria file contains the phrasing the official criteria use |
 | CI installs actionlint by URL and SHA-256 | A third-party lint action | Same approach as the sibling repositories. The checksum was read from the release's published checksum file on 2026-11-16 |
+| Re-pin all five evidence repositories at once, to the final commits the orchestrating agent named, and collect with `--strict` | Move pins one at a time as each repository changed | The repositories were mid-fix during the review round. Pinning a moving target would have recorded half-finished work. With `--strict`, any expectation a sibling no longer meets is a failure, and each one was answered by reading the sibling at its new commit, never by loosening the check |
+| threat-models is cited for CC3.2 and CC4.2, and not for CC3.4 | Cite it for CC3.4 as well. Cite it for CC3.2 only | CC3.2: the models identify threats per system and rate each with reasoning. CC4.2: findings are ranked, sent to the party that fixes them, and tracked to a status the validator will not accept without evidence. CC3.4 asks about changes in the environment, business and leadership that affect internal control as a whole; re-modelling one system after a code change is narrower, so it is named as the closest thing in the gap entry instead |
+| The threat-models validator run is a `check-run`, not a `control-run` | Treat it as the risk assessment running | It checks that the documents are consistent and that every pointer resolves. That is a check of the analysis, not the assessment process operating on its real input |
+| The cloud-baseline admin lock is mapped (CC6.1, CC6.3) with a statement that it is off by default | Leave it out because it is off | It is a real, tested design. Saying in the control statement that a default deployment has none of it keeps the mapping honest |
 
 Dependencies and tools:
 
@@ -198,15 +202,29 @@ Found while fixing those:
     contain. It now requires the rule's id and its `tags.DataClassification`
     attribute.
 
+Found during the re-pin to the final commits:
+
+18. **Reported a stale fact.** At the end of the first build (16:52) the
+    threat-models repository really had no commit; its first commits landed
+    at 16:58. In the second round's report the builder repeated "still 0
+    commits" without checking again. The orchestrating agent pointed it out
+    at the re-pin.
+19. **Two more expectations were too broad, caught by the cross-file test.**
+    The new rulesets in cloud-baseline and secure-app also have no bypass
+    actors and active enforcement, so SP-RULESET's expectations accepted them.
+    The threat model of the app quotes its HSTS header, so SA-HEADERS's
+    expectations accepted that model. SP-RULESET now also requires its
+    ruleset's name, and SA-HEADERS its own header comment and CSP line.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"
-means the four evidence repositories are in the parent folder.
+means the five evidence repositories are in the parent folder.
 
 | README claim | How to check it |
 |---|---|
 | Every number in "The map in numbers" and "Gaps" | `python demo.py --check` regenerates both blocks from `controls/*.yaml`, `evidence/manifest.json` and a fresh negative-control run, and fails if the README differs. Raw values: `python demo.py --json` |
-| The README says "four" evidence repositories and "four" evidence types | `python -m pytest -q tests/test_readme.py` |
+| The README says "five" evidence repositories and "four" evidence types | `python -m pytest -q tests/test_readme.py` |
 | The real map is valid, and every criterion is mapped or listed as a gap | `python -m pytest -q tests/test_model.py` |
 | The criteria registry is exactly the frozen published id set, and holds none of the official phrasing | `python -m pytest -q tests/test_model.py tests/test_hygiene.py`, and the `corrupted-registry` negative fixture |
 | Each negative control is rejected for the stated reason and no other | `python -m pytest -q tests/test_negative_controls.py`, or the "Negative controls" section of `python demo.py` |
@@ -216,7 +234,7 @@ means the four evidence repositories are in the parent folder.
 | Every evidence item's expectations tie it to its own file | `python -m pytest -q tests/test_cli.py -k "unrelated_file or reject_every_other"` (needs side by side) |
 | CTL-04 states the threshold in the pinned policy | `python -m pytest -q tests/test_cli.py -k ctl04` |
 | Recollecting on another day changes only the collection record | `python -m pytest -q tests/test_cli.py -k recollecting` (needs side by side) |
-| The four cheap re-runs passed in the last collection | `evidence/collection.json`, written by `python demo.py --collect --rerun` |
+| The five cheap re-runs passed in the last collection | `evidence/collection.json`, written by `python demo.py --collect --rerun` |
 | No date in generated reports or the manifest | `python -m pytest -q tests/test_cli.py -k no_date` |
 | The workflow is pinned, read-only and passes actionlint | `python -m pytest -q tests/test_workflow.py` with `ACTIONLINT_BIN` set or actionlint on PATH. Without it the actionlint test is skipped and says so |
 | No local path, private name, stray email address, sales language or compliance claim in any tracked file | `python -m pytest -q tests/test_hygiene.py` |
@@ -257,6 +275,24 @@ What was checked outside the code, on 2026-11-16:
   and `gh api repos/actions/setup-python/git/ref/tags/v7.1.0`.
 - **actionlint checksum.** Read from
   `https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_checksums.txt`.
+
+Re-pin, 2026-11-17. Pins moved to the final commits the orchestrating agent
+named, threat-models added as a fifth source. `python demo.py --collect
+--rerun --strict --date 2026-11-17` then failed on four expectations, each a
+real change at the new commit:
+
+- secure-pipeline `security/policy.toml`: `fail_on` now includes UNKNOWN and
+  `unfixed = "fail"`. CTL-04's statement and SP-POLICY's expectations were
+  rewritten to match, including that the Bandit confidence floor applies only
+  to MEDIUM.
+- secure-app `reports/security-checks.json`: 22 checks, not 20. The two new
+  ones (SC-21, SC-22) were read; SC-22 is the redemption verifier, mapped as
+  CTL-22.
+
+After the edits the same command passed: every item matched at its pin, and
+all five cheap re-runs passed, including threat-models'
+`python demo.py --check --require-siblings`. Every sibling was still a clean
+checkout afterwards.
 
 Fresh-clone check after the cross-vendor review fixes, 2026-11-16, of commit
 `379e6b3`:

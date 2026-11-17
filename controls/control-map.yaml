@@ -73,6 +73,7 @@ evidence:
     caveat: Committed, not applied to any GitHub repository.
     regenerate: Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`.
     expect:
+      - {pointer: /name, equals: 'main: pull request and security gate required'}
       - {pointer: /enforcement, equals: active}
       - {pointer: /bypass_actors, equals: []}
   SP-WORKFLOW:
@@ -90,12 +91,13 @@ evidence:
     repo: secure-pipeline
     path: security/policy.toml
     type: design
-    shows: The gate policy. HIGH and CRITICAL fail only when a fixed version is published; unfixed ones are reported only. Bandit also fails at MEDIUM. Exceptions last at most 90 days, and one path is excluded.
+    shows: The gate policy. CRITICAL, HIGH and UNKNOWN fail whether or not a fix is published. Bandit also fails at MEDIUM, at MEDIUM confidence or higher. Exceptions last at most 90 days, and one path is excluded.
     regenerate: Hand-written. Loaded and validated on every gate run.
     expect:
-      - {contains: 'fail_on = ["CRITICAL", "HIGH"]'}
+      - {contains: 'fail_on = ["CRITICAL", "HIGH", "UNKNOWN"]'}
       - {contains: "max_days = 90"}
-      - {contains: 'unfixed = "report"'}
+      - {contains: 'unfixed = "fail"'}
+      - {contains: 'min_confidence = "MEDIUM"'}
       - {contains: 'also_fail_on = ["MEDIUM"]'}
       - {contains: 'path = "fixtures/insecure"'}
   SP-EXCEPTIONS:
@@ -127,6 +129,36 @@ evidence:
     expect:
       - {contains: 'package-ecosystem: github-actions'}
       - {contains: 'default-days: 7'}
+  SP-CODEOWNERS:
+    repo: secure-pipeline
+    path: .github/CODEOWNERS
+    type: design
+    shows: Names the code owner of every path the gate reads, from the workflow and the policy to the scanner pins and the tests.
+    caveat: There is one maintainer, so the owner reviews their own changes.
+    regenerate: Hand-written. The policy stage fails if a gate path has no owner.
+    expect:
+      - {contains: '/security/           @Zacharon'}
+      - {contains: '/gate/               @Zacharon'}
+  SP-RULESET-CODE-OWNERS:
+    repo: secure-pipeline
+    path: .github/rulesets/gate-code-owners.json
+    type: design
+    shows: A second ruleset that requires code-owner review on the default branch. The admin role may bypass it only through a pull request, so the no-bypass checks in the main ruleset still apply.
+    caveat: Committed, not applied. With one maintainer, the bypass is used on every gate change.
+    regenerate: Hand-written. Checked by `python -m gate run --stage policy`.
+    expect:
+      - {pointer: /rules/0/parameters/require_code_owner_review, equals: true}
+      - {pointer: /bypass_actors/0/bypass_mode, equals: pull_request}
+  SP-WORKFLOW-GUARD:
+    repo: secure-pipeline
+    path: gate/workflow_guard.py
+    type: design
+    shows: An allowlist for the gate's workflow. Only named triggers, jobs, steps, commands, actions at exact commits and environment variables are accepted, so a gate step cannot be made non-blocking.
+    caveat: Reads the workflow text. It cannot see what a step does at run time.
+    regenerate: Hand-written. Runs in the `workflow` stage.
+    expect:
+      - {contains: '"""Allowlist for the workflow that runs the gate.'}
+      - {contains: 'ALLOWED_TRIGGERS = {'}
   SP-GATE-RUN:
     repo: secure-pipeline
     path: reports/gate.json
@@ -188,6 +220,8 @@ evidence:
       - {contains: 'run "public_access_is_fully_blocked"'}
       - {contains: 'run "versioning_is_enabled"'}
       - {contains: 'run "reader_policy_is_least_privilege"'}
+      - {contains: 'run "no_admin_lock_by_default"'}
+      - {contains: 'run "admin_lock_denies_everyone_but_the_named_roles"'}
   CB-POLICY-CONFIG:
     repo: cloud-baseline
     path: .checkov.yaml
@@ -233,6 +267,35 @@ evidence:
     expect:
       - {contains: 'TRIVY_SHA256="bc0fc726'}
       - {contains: 'ACTIONLINT_SHA256='}
+  CB-RULESET:
+    repo: cloud-baseline
+    path: .github/rulesets/main.json
+    type: design
+    shows: Ruleset for the default branch. Pull request required, force push and deletion blocked, the offline policy gate required, no bypass actors.
+    caveat: Committed, not applied.
+    regenerate: Hand-written.
+    expect:
+      - {pointer: /rules/3/parameters/required_status_checks/0/context, equals: Offline checks and policy gate}
+      - {pointer: /bypass_actors, equals: []}
+  CB-ADMIN-LOCK:
+    repo: cloud-baseline
+    path: modules/secure-bucket/admin_lock_actions.json
+    type: design
+    shows: The bucket configuration actions the optional admin lock denies to every identity but the named admin roles, each with a reason, classified against AWS's S3 service reference.
+    caveat: Never evaluated by AWS. A wrong admin list locks everyone out.
+    regenerate: Hand-written. main.tf reads its denied list from this file.
+    expect:
+      - {pointer: /denied/0/action, equals: 's3:DeleteBucket'}
+      - {contains: '{"action": "s3:PutBucketPublicAccessBlock"'}
+  CB-VARIABLES:
+    repo: cloud-baseline
+    path: modules/secure-bucket/variables.tf
+    type: design
+    shows: The module's inputs. admin_role_arns turns the admin lock on, accepts only specific role ARNs, and is empty by default.
+    regenerate: Hand-written Terraform.
+    expect:
+      - {contains: 'variable "admin_role_arns" {'}
+      - {contains: '  default     = []'}
   CB-RESULTS:
     repo: cloud-baseline
     path: reports/results.json
@@ -351,7 +414,8 @@ evidence:
     caveat: Read from the file. Never observed as served by the host.
     regenerate: Hand-written.
     expect:
-      - {contains: Content-Security-Policy}
+      - {contains: '# Security headers for every static file.'}
+      - {contains: '  Content-Security-Policy: default-src ''none''; script-src ''self'''}
       - {contains: Strict-Transport-Security}
   SA-VALIDATE:
     repo: secure-app
@@ -371,6 +435,7 @@ evidence:
     expect:
       - {contains: 'name: "AES-GCM"'}
       - {contains: 'export async function encryptSecret('}
+      - {contains: 'export async function redemptionProof('}
   SA-STORE:
     repo: secure-app
     path: src/server/store.js
@@ -390,6 +455,25 @@ evidence:
     regenerate: Hand-written.
     expect:
       - {contains: 'schedule: "@hourly"'}
+  SA-HANDLERS:
+    repo: secure-app
+    path: src/server/handlers.js
+    type: design
+    shows: The reveal handler. It compares the SHA-256 of the presented verifier with the stored one in constant time before it claims a secret, and answers a wrong verifier exactly like an unknown id.
+    regenerate: Hand-written.
+    expect:
+      - {contains: 'export function verifierMatches('}
+      - {contains: 'timingSafeEqual(presented, expected)'}
+  SA-RULESET:
+    repo: secure-app
+    path: .github/rulesets/main.json
+    type: design
+    shows: Ruleset for the default branch. Pull request required, force push and deletion blocked, the `verify` job required, no bypass actors.
+    caveat: Committed, not applied.
+    regenerate: Hand-written. A test checks the required name matches the workflow.
+    expect:
+      - {pointer: /rules/3/parameters/required_status_checks/0/context, equals: verify}
+      - {pointer: /bypass_actors, equals: []}
   SA-LOG:
     repo: secure-app
     path: src/server/log.js
@@ -422,26 +506,94 @@ evidence:
     path: reports/security-checks.json
     type: check-run
     why_type: Checks ran in-process against the application's files, an in-memory store and a local stand-in for the host. Nothing was built or served by the host, so no release, header, rate limit, sweep or disclosure route actually ran.
-    shows: One local run of twenty security checks and the test suite, each check with a fixture it must reject.
+    shows: One local run of twenty-two security checks and the test suite, each check with a fixture it must reject.
     caveat: In-process, against an in-memory store and a local stand-in for the host.
     regenerate: node demo.mjs
     expect:
-      - {pointer: /summary/total, equals: 20}
-      - {pointer: /summary/passed, equals: 20}
+      - {pointer: /summary/total, equals: 22}
+      - {pointer: /summary/passed, equals: 22}
       - {pointer: /tests/failed, equals: 0}
+
+  # ---- threat-models -------------------------------------------------------
+  TM-MODEL-SA:
+    repo: threat-models
+    path: models/secure-app/model.yaml
+    type: design
+    shows: Threat model of the secret sharing app. Assets, trust boundaries, data flows, STRIDE threats each rated for likelihood and impact with reasoning, ATT&CK techniques and kill chains.
+    caveat: Written by one author from code and documents. Nothing was attacked.
+    regenerate: Hand-written. Validated by `python demo.py`.
+    expect:
+      - {contains: 'title: Burn Note, a one-time secret sharing web app'}
+      - {contains: 'kill_chains:'}
+      - {contains: '    likelihood: '}
+  TM-MODEL-SP:
+    repo: threat-models
+    path: models/secure-pipeline/model.yaml
+    type: design
+    shows: Threat model of the security gate as an attack surface, with rated threats, ATT&CK techniques and kill chains.
+    caveat: Written by one author from code and documents. Nothing was attacked.
+    regenerate: Hand-written. Validated by `python demo.py`.
+    expect:
+      - {contains: 'title: The GitHub Actions security gate, as an attack surface'}
+      - {contains: 'kill_chains:'}
+  TM-MODEL-CB:
+    repo: threat-models
+    path: models/cloud-baseline/model.yaml
+    type: design
+    shows: Threat model of the bucket, its reader role and the Terraform change path, with rated threats, ATT&CK techniques and kill chains.
+    caveat: Written by one author from code and documents. Nothing was attacked.
+    regenerate: Hand-written. Validated by `python demo.py`.
+    expect:
+      - {contains: 'title: A private S3 bucket, its reader role and the Terraform change path'}
+      - {contains: 'kill_chains:'}
+  TM-FINDINGS:
+    repo: threat-models
+    path: FINDINGS.md
+    type: design
+    shows: The deficiencies the modelling found, ranked by severity, each with the repository it went to, a suggested change, and its status at the pinned commit (resolved, partly resolved or open) with the file that shows it.
+    caveat: The findings went to the agents building the other repositories, not to a manager. "Resolved" means read at the pin, not tested.
+    regenerate: python demo.py
+    expect:
+      - {contains: '| 1 | [F-SP-1](#f-sp-1) | High |'}
+      - {contains: 'Status at the pinned commit'}
+  TM-CHECKS:
+    repo: threat-models
+    path: tm/checks.py
+    type: design
+    shows: The validator rules. Among them, a finding marked resolved or partly resolved must cite evidence at the pinned commit, and every resolution needs a note saying what the commit shows.
+    regenerate: Hand-written.
+    expect:
+      - {contains: 'def check_findings('}
+      - {contains: 'needs ''evidence'' at the pinned commit'}
+  TM-VALIDATION:
+    repo: threat-models
+    path: reports/validation.json
+    type: check-run
+    why_type: The validator ran once on the three models with the modelled repositories on disk at their pinned commits. It checked that the documents are consistent and every pointer resolves. That is a check of the risk analysis documents, not the risk assessment process running.
+    shows: One run of the validator. Verdict pass, 246 of 246 evidence pointers resolved, and every negative-control fixture rejected for its stated reason.
+    caveat: A resolved pointer shows a file contains a string, not that the control works.
+    regenerate: python demo.py
+    expect:
+      - {pointer: /verdict, equals: pass}
+      - {pointer: /evidence/failed, equals: 0}
+      - {pointer: /evidence/skipped, equals: 0}
 
 controls:
   - id: CTL-01
     title: Merge gate
-    statement: A change reaches the default branch only through a pull request whose required security checks have passed.
+    statement: >-
+      In secure-pipeline, cloud-baseline and secure-app, a change reaches the
+      default branch only through a pull request whose required checks have
+      passed. Force pushes and branch deletion are blocked, and no actor may
+      bypass the ruleset.
     criteria: [CC8.1]
-    evidence: [SP-RULESET, SP-WORKFLOW, SP-GATE-RUN, SP-CONTROL-RUN]
+    evidence: [SP-RULESET, CB-RULESET, SA-RULESET, SP-WORKFLOW, SP-GATE-RUN, SP-CONTROL-RUN]
     auditor_still_needs:
       - The ruleset as exported from the live repository settings, showing it is active and has no bypass.
       - The population of changes merged in the period, and a sample showing each had passing checks before merge.
       - Approval by someone other than the author. The ruleset requires zero approving reviews, so there is no separation of duties.
       - How an emergency change is made and reviewed afterwards.
-    to_period_evidence: Push the repository, apply the ruleset, and keep the pull request and workflow run history for the period.
+    to_period_evidence: Push the repositories, apply the rulesets, and keep the pull request and workflow run history for the period.
 
   - id: CTL-02
     title: Release gate
@@ -471,13 +623,14 @@ controls:
     statement: >-
       Dependencies, the Dockerfile, Python source, secrets and workflows are
       scanned on every pull request, every push to main and once a week. At the
-      pinned commit a HIGH or CRITICAL vulnerability fails the build only when a
-      fixed version has been published; one with no published fix is only
-      reported. Bandit findings also fail at MEDIUM, at MEDIUM confidence or
-      higher. Any secret, workflow or policy finding fails. A finding does not
-      fail the build if it is accepted in the exception register (at most 90
-      days, with an owner and a reason), or if it lies under the one excluded
-      path, fixtures/insecure, which the negative-control run scans on its own.
+      pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every
+      stage with a severity scale, whatever the scanner's confidence and whether
+      or not a fix is published. Bandit findings also fail at MEDIUM, but only
+      at MEDIUM confidence or higher. Any secret, workflow or policy finding
+      fails. A finding does not fail the build if it is accepted in the
+      exception register (at most 90 days, with an owner and a reason of at
+      least 20 characters), or if it lies under the one excluded path,
+      fixtures/insecure, which the negative-control run scans on its own.
     criteria: [CC7.1]
     evidence: [SP-POLICY, SP-WORKFLOW, SP-DEPENDABOT, SP-GATE-RUN, SP-CONTROL-RUN]
     notes: The threshold is the one in secure-pipeline's security/policy.toml at the pinned commit. SP-POLICY's expectations quote its `unfixed` line, so a new pin with a different setting fails collection until this statement is updated.
@@ -485,7 +638,7 @@ controls:
       - Scan history for the whole period, including the scheduled runs, not one local run.
       - Tickets showing a real finding was triaged and fixed within a stated time limit.
       - A written vulnerability management policy that sets those time limits.
-      - The decision to only report HIGH and CRITICAL vulnerabilities with no published fix, who approved it, and what compensates for them meanwhile.
+      - Who approves an exception, and evidence that each accepted unfixable finding was reviewed before its expiry.
       - Coverage of every production system, including the built image, which has never been scanned.
     to_period_evidence: Retain the scheduled workflow run history and link each failing run to the change that fixed it.
 
@@ -524,9 +677,14 @@ controls:
 
   - id: CTL-08
     title: Pinned pipeline supply chain
-    statement: Third-party actions are pinned to commit ids, scanner binaries are verified by checksum before use, and the workflow token is read-only.
+    statement: >-
+      Third-party actions are pinned to commit ids, scanner binaries are
+      verified by checksum before use, and the workflow token is read-only. In
+      secure-pipeline an allowlist also rejects any workflow trigger, job, step,
+      command, action, action input or environment variable it does not name.
     criteria: [CC6.8]
-    evidence: [SP-TOOLS, SP-WORKFLOW, SP-CONTROL-RUN, CB-INSTALL, SA-CHECKS]
+    evidence: [SP-TOOLS, SP-WORKFLOW, SP-WORKFLOW-GUARD, SP-CONTROL-RUN, CB-INSTALL, SA-CHECKS]
+    notes: The gate run applied the pin check and the allowlist to the real workflow, but the checksum verification and the token only take effect on a runner, which has never run. So the strongest evidence for the whole control is a check.
     auditor_still_needs:
       - Endpoint and server protection against malicious software, which is the larger part of this criterion.
       - Who may change a pin, and review of those changes.
@@ -591,14 +749,19 @@ controls:
 
   - id: CTL-14
     title: Threat model per system
-    statement: Before release, each system has a written threat model in which every threat has a mitigation or an explicit acceptance, and mitigations are tied to checks.
+    statement: >-
+      Each of the three systems has a threat model in which every threat has a
+      status, a likelihood and impact rating with its reasoning, and a
+      mitigation with a pointer to the code or test that implements it, an
+      explicit acceptance with a reason, or a stated gap. A validator checks
+      every pointer against the code at a pinned commit.
     criteria: [CC3.2]
-    evidence: [SA-THREAT-MODEL, SA-CHECKS]
-    notes: This is risk analysis for one system. The criterion is about risk to the organization's objectives as a whole.
+    evidence: [SA-THREAT-MODEL, TM-MODEL-SA, TM-MODEL-SP, TM-MODEL-CB, TM-VALIDATION, SA-CHECKS]
+    notes: This is risk analysis for three systems. The criterion is about risk to the organization's objectives as a whole.
     auditor_still_needs:
       - An organization-level risk assessment with an owner, a method and a date.
       - A risk register, and management's sign-off on each accepted risk.
-      - A review of the model by someone other than its author.
+      - A review of the models by someone other than their author. One author wrote the models and the validator.
     to_period_evidence: Review the model on a schedule and at each significant change, and keep the dated reviews.
 
   - id: CTL-15
@@ -646,6 +809,71 @@ controls:
       - A restore that was actually performed, which is criterion A1.3 and has no evidence here.
     to_period_evidence: Apply it, add a backup outside the account, and keep the backup job history.
 
+  - id: CTL-19
+    title: Deficiencies are tracked to a stated status
+    statement: >-
+      Gaps found by the threat modelling are recorded as ranked findings, each
+      with a severity, the repository responsible, a suggested change and a
+      status at the pinned commit. A finding cannot be marked resolved or
+      partly resolved without citing the file that shows it.
+    criteria: [CC4.2]
+    evidence: [TM-FINDINGS, TM-CHECKS, TM-VALIDATION]
+    notes: The findings went to the agents building the other repositories, and the commits that followed show the response. There is no management or board, so the reporting line this criterion expects does not exist.
+    auditor_still_needs:
+      - Communication of deficiencies to management and, where relevant, the board, with dates.
+      - Timeliness. Nothing records when each finding was raised and fixed, or a deadline by severity.
+      - A deficiency log across the organization, not only the ones one threat modeller found.
+      - Independence. The same author found the deficiencies and judged their resolution.
+    to_period_evidence: Track findings in an issue tracker with dates, owners and due dates, and keep the history for the period.
+
+  - id: CTL-20
+    title: Changes to the gate need code-owner review
+    statement: >-
+      In secure-pipeline every path the gate reads has a code owner, and a
+      second ruleset requires code-owner review before a change to the default
+      branch. The admin role may bypass that review only through a pull
+      request, so the required checks still apply. The policy stage fails if a
+      gate path has no owner or the review requirement is switched off.
+    criteria: [CC8.1]
+    evidence: [SP-CODEOWNERS, SP-RULESET-CODE-OWNERS, SP-CONTROL-RUN]
+    auditor_still_needs:
+      - Both rulesets exported from the live repository settings. Neither is applied.
+      - A second person. With one maintainer, the owner bypasses code-owner review on every gate change, so this is no separation of duties today.
+      - The population of gate changes in the period and who reviewed each.
+    to_period_evidence: Add a second maintainer, apply both rulesets, and keep the review history of every change to a gate path.
+
+  - id: CTL-21
+    title: Bucket configuration can be locked to named admin roles
+    statement: >-
+      When admin_role_arns is set, the bucket policies deny every bucket
+      configuration change and every permanent deletion of object versions or
+      logs to every identity except the named roles. The list of denied actions
+      is kept with a reason for each. The lock is off by default, and the
+      scanned example does not set it.
+    criteria: [CC6.1, CC6.3]
+    evidence: [CB-ADMIN-LOCK, CB-VARIABLES, CB-BUCKET, CB-TESTS, CB-RESULTS]
+    notes: Off by default, so a default deployment has none of this. The terraform tests assert the policy against a mocked provider.
+    auditor_still_needs:
+      - The lock switched on in the live account, and the bucket policy read back from AWS.
+      - The list of admin roles, who approved it, and its periodic review.
+      - A check that the role running Terraform is in the list before the lock is applied (threat-models finding F-CB-6).
+    to_period_evidence: Apply it with the lock on, record the live bucket policy on a schedule, and keep access reviews of the admin roles.
+
+  - id: CTL-22
+    title: Only the holder of a link can use up a secret
+    statement: >-
+      Revealing a secret needs a verifier derived from the key in the link. The
+      server stores only the verifier's SHA-256, compares it in constant time
+      before it claims anything, and answers a wrong verifier exactly like an
+      unknown id, so knowing the id alone cannot burn or read a secret.
+    criteria: [CC6.1]
+    evidence: [SA-CRYPTO, SA-HANDLERS, SA-CHECKS]
+    auditor_still_needs:
+      - The behaviour observed on the deployed service. It has only run in-process.
+      - An independent review of the key derivation and the comparison.
+      - Monitoring for repeated failed reveals, and a response to them.
+    to_period_evidence: Deploy, run the live check after each release, and keep its results.
+
 # Things no repository can supply, whatever is added to it. These apply to every
 # control above, on top of each control's own `auditor_still_needs`.
 out_of_reach:
@@ -687,15 +915,16 @@ not_evidenced:
   - id: GAP-RISK-PROCESS
     criteria: [CC3.1, CC3.3, CC3.4]
     reach: needs-organization
-    why: Stating objectives, considering fraud and assessing business change are management activities. A threat model for one application does not cover them.
+    why: Stating objectives, considering fraud and assessing business change are management activities. Threat models of three systems do not cover them.
+    closest_here: The threat models were re-pinned after the modelled repositories changed, and two findings (F-SA-5, F-CB-6) are risks the fixes themselves introduced. That is a reassessment of one system after a code change. CC3.4 is about changes in the environment, the business and leadership that affect internal control as a whole.
     auditor_would_ask_for: The documented risk assessment method, the dated risk assessment, fraud risk considerations, and how a significant change triggers a reassessment.
 
   - id: GAP-CONTROL-MONITORING
-    series: [CC4]
+    criteria: [CC4.1]
     reach: needs-organization
-    why: This is management checking its own controls and reporting deficiencies. The negative controls in these repositories test a gate, which is narrower.
-    closest_here: Each repository has fixtures its gate must fail on. That shows a check can fail. It is not an evaluation of a control environment.
-    auditor_would_ask_for: Internal audit or control self-assessment results, a deficiency log, and evidence that deficiencies reached the people responsible.
+    why: This is management evaluating whether its controls are present and functioning, on a schedule or separately. The negative controls in these repositories test a gate, and the threat models read the controls of three systems once. Both are narrower.
+    closest_here: Each repository has fixtures its gate must fail on, and the threat models check that each cited control exists at a pinned commit. Neither tests that a control functions, and neither is an evaluation of a control environment.
+    auditor_would_ask_for: Internal audit or control self-assessment results over the period, with their scope and schedule.
 
   - id: GAP-CONTROL-ACTIVITIES
     series: [CC5]

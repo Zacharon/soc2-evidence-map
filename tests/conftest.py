@@ -17,7 +17,7 @@ from soc2map.model import load_map, validate  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures" / "negative"
 CRITERIA = ROOT / "controls" / "criteria.yaml"
-SOURCE_NAMES = ("secure-pipeline", "cloud-baseline", "vuln-fix-log", "secure-app")
+SOURCE_NAMES = ("secure-pipeline", "cloud-baseline", "vuln-fix-log", "secure-app", "threat-models")
 
 
 def commit_all(repo: Path, message: str = "change") -> str:
