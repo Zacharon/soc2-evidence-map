@@ -17,14 +17,14 @@
       "hashed_only": "The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed."
     },
     "secure-pipeline": {
-      "pinned_commit": "abf7b6a018893adf14d2d5dd277c2899a8f0f570",
+      "pinned_commit": "dfdd97b784303839d891ce23ab2e579155798a26",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 11,
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "f1e3f22fc9171aa6653956b7735cce2697bd30d4",
+      "pinned_commit": "1a96b6681bbca24fd64e680c316dc55f0cf6e7c5",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,

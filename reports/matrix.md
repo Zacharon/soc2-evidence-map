@@ -586,23 +586,23 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 | SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `6c8084b9e8` | `f61f89fb3f924d67` | Hand-written. |
 | SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `6c8084b9e8` | `2a17779da7b31510` | Hand-written. |
 | SA-VALIDATE | `secure-app/src/server/validate.js` | design | `6c8084b9e8` | `1ad69e672a023109` | Hand-written. |
-| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `abf7b6a018` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
-| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `abf7b6a018` | `15c25741038dadc1` | python -m gate control |
-| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `abf7b6a018` | `e9cc71d87700702f` | Hand-written. |
-| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `abf7b6a018` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
-| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `abf7b6a018` | `2a8155854b271db9` | python demo.py |
-| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `abf7b6a018` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
-| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `abf7b6a018` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
-| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `abf7b6a018` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
-| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `abf7b6a018` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `abf7b6a018` | `1227a5a7fa0a86d2` | Hand-written. Linted by `python -m gate run --stage workflow`. |
-| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `abf7b6a018` | `c0525281cde95da9` | Hand-written. Runs in the `workflow` stage. |
-| TM-CHECKS | `threat-models/tm/checks.py` | design | `f1e3f22fc9` | `1d38fac0b7399a53` | Hand-written. |
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `f1e3f22fc9` | `79eddfd1880f9bfa` | python demo.py |
-| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `f1e3f22fc9` | `5e4640659e0aa59a` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `f1e3f22fc9` | `9700a26f3b09bbd9` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `f1e3f22fc9` | `55057e5b48f2e848` | Hand-written. Validated by `python demo.py`. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `f1e3f22fc9` | `cf1aff8e3cfa0534` | python demo.py |
+| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `dfdd97b784` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
+| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `dfdd97b784` | `15c25741038dadc1` | python -m gate control |
+| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `dfdd97b784` | `e9cc71d87700702f` | Hand-written. |
+| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `dfdd97b784` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
+| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `dfdd97b784` | `2a8155854b271db9` | python demo.py |
+| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `dfdd97b784` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
+| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `dfdd97b784` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
+| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `dfdd97b784` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
+| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `dfdd97b784` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `dfdd97b784` | `1227a5a7fa0a86d2` | Hand-written. Linted by `python -m gate run --stage workflow`. |
+| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `dfdd97b784` | `c0525281cde95da9` | Hand-written. Runs in the `workflow` stage. |
+| TM-CHECKS | `threat-models/tm/checks.py` | design | `1a96b6681b` | `1d38fac0b7399a53` | Hand-written. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `1a96b6681b` | `66922cbd35c9dc05` | python demo.py |
+| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `1a96b6681b` | `5e4640659e0aa59a` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `1a96b6681b` | `9700a26f3b09bbd9` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `1a96b6681b` | `615db7e3d76ca704` | Hand-written. Validated by `python demo.py`. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `1a96b6681b` | `8f6be52e50c22c1e` | python demo.py |
 | VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `d396e2774c` | `802f84c363d52d27` | python scripts/check_fix_branches.py |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `d396e2774c` | `7d666f447a66d7a3` | python demo.py |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `d396e2774c` | `d300ab5a9c2c1d68` | Hand-written. |

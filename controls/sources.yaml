@@ -19,7 +19,7 @@
 sources:
   secure-pipeline:
     dir: secure-pipeline
-    commit: abf7b6a018893adf14d2d5dd277c2899a8f0f570
+    commit: dfdd97b784303839d891ce23ab2e579155798a26
     summary: GitHub Actions security gate, policy file, exception register, branch ruleset.
     limits:
       - The workflow has never run on GitHub. Nothing has been pushed.
@@ -88,7 +88,7 @@ sources:
 
   threat-models:
     dir: threat-models
-    commit: f1e3f22fc9171aa6653956b7735cce2697bd30d4
+    commit: 1a96b6681bbca24fd64e680c316dc55f0cf6e7c5
     summary: >-
       Threat models of the other three repositories (STRIDE, MITRE ATT&CK, kill
       chains, rated risks), kept as data and validated against those

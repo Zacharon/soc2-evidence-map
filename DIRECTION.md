@@ -216,6 +216,14 @@ Found during the re-pin to the final commits:
     expectations accepted that model. SP-RULESET now also requires its
     ruleset's name, and SA-HEADERS its own header comment and CSP line.
 
+20. **The overclaim I reported was fixed upstream, so the pins moved again.**
+    secure-pipeline dfdd97b rewords its gate policy section; threat-models
+    1a96b66 re-pins to it and cites the corrected sentence in F-SP-1. Both
+    pins moved here, and `--collect --rerun --strict` re-hashed three files
+    (the secure-pipeline README and two threat-models files). All 49 items
+    match, and no control statement or expectation changed. pytest: 109
+    passed plus 1 actionlint test skipped, which passes with ACTIONLINT_BIN set.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"

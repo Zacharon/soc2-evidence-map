@@ -93,7 +93,7 @@ These apply to every control, whatever is added to the repositories.
 
 Each repository states what it has not verified. Those statements bound every row of the matrix.
 
-**secure-pipeline** (pinned at `abf7b6a018`)
+**secure-pipeline** (pinned at `dfdd97b784`)
 
 - The workflow has never run on GitHub. Nothing has been pushed.
 - Both branch rulesets are committed but not applied, and have not been accepted by the GitHub API. With one maintainer, the owner bypasses code-owner review on every change to the gate's own files.
@@ -126,7 +126,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed.
 
-**threat-models** (pinned at `f1e3f22fc9`)
+**threat-models** (pinned at `1a96b6681b`)
 
 - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
 - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.
