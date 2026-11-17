@@ -294,6 +294,16 @@ all five cheap re-runs passed, including threat-models'
 `python demo.py --check --require-siblings`. Every sibling was still a clean
 checkout afterwards.
 
+Fresh-clone check after the re-pin, 2026-11-17, of commit `f6db6b4`. Windows:
+new `.venv`, hash-checked install, `python demo.py` and `--check` exit 0 and
+change no file, `python -m pytest -q` gives 103 passed and 7 skipped (six need
+the evidence repositories side by side, one needs actionlint), and
+`--check --strict --sources-root` against the real repositories exits 0 with
+49 of 49 items matching. Linux (WSL, system PyYAML, no pytest): `demo.py`,
+`--check` and the same `--strict` check exit 0 with 49 of 49 matching. Both
+clones were deleted. In the working copy with `ACTIONLINT_BIN` set: 110
+passed.
+
 Fresh-clone check after the cross-vendor review fixes, 2026-11-16, of commit
 `379e6b3`:
 
