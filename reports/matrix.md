@@ -103,7 +103,7 @@ To become period evidence: Apply through a pipeline, keep the gate result with e
 
 ### CTL-04: Vulnerability scanning with a failing threshold
 
-The workflow is written to scan dependencies, the Dockerfile, Python source, secrets and workflows on every pull request, every push to main and once a week; it has not run on GitHub, and one local run is the evidence. At the pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every stage with a severity scale, whatever the scanner's confidence and whether or not a fix is published. Bandit findings also fail at MEDIUM, but only at MEDIUM confidence or higher. Any secret, workflow or policy finding fails. A finding does not fail the build if it is accepted in the exception register (at most 90 days, with an owner and a reason of at least 20 characters), or if it lies under the one excluded path, fixtures/insecure, which the negative-control run scans on its own.
+The workflow is written to scan dependencies, the Dockerfile, Python source, secrets and workflows on every pull request, every push to main, once a week and on manual dispatch; it has not run on GitHub, and one local run is the evidence. At the pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every stage with a severity scale, whatever the scanner's confidence and whether or not a fix is published. Bandit findings also fail at MEDIUM, but only at MEDIUM confidence or higher. Any secret, workflow or policy finding fails. A finding does not fail the build if it is accepted in the exception register (at most 90 days, with an owner and a reason of at least 20 characters), or if it lies under the one excluded path, fixtures/insecure, which the negative-control run scans on its own.
 
 Supports part of: CC7.1.
 
@@ -177,7 +177,7 @@ To become period evidence: Open the pull requests, then track real findings in a
 
 ### CTL-07: Secrets stay out of source
 
-The gate scans the working tree and the git history for secrets. The workflow is written to run it on every pull request, every push to main and once a week, and a finding fails the build unless it is accepted in the exception register. The scan has run locally, not on GitHub.
+The gate scans the working tree and the git history for secrets. The workflow is written to run it on every pull request, every push to main, once a week and on manual dispatch, and a finding fails the build unless it lies under the policy's one excluded path (fixtures/insecure) or is accepted in the exception register. The scan has run locally, not on GitHub.
 
 Supports part of: CC6.1.
 
@@ -414,7 +414,7 @@ To become period evidence: Apply it, then report on tags from the live account o
 
 ### CTL-17: Confidential data is disposed of
 
-A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. The scheduled sweep runs on the production deploy and opens only the production store; data that draft deploys write is refused once expired but must be deleted by hand. If a delete fails, the ciphertext stays until a sweep removes it (in the draft store, until it is deleted by hand), and the claim stops any second read.
+A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. The scheduled sweep runs on the published production deploy and, given the production context Netlify supplies, opens only the production store (with no context it falls back to the non-production store, threat-models F-SA-5); data that draft deploys write is refused once expired but must be deleted by hand. If a delete fails, the ciphertext stays until a sweep removes it (in the draft store, until it is deleted by hand), and the claim marker is meant to stop any second read (one winner among simultaneous readers is not verified on the hosted store).
 
 Supports part of: C1.2.
 
@@ -560,50 +560,50 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 
 | Evidence | File | Type | Commit | SHA-256 (first 16) | How it is regenerated |
 |---|---|---|---|---|---|
-| CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | `937795a9bc` | `0773632f17b13e52` | Hand-written. main.tf reads its denied list from this file. |
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | `937795a9bc` | `f58c08f52a7469b5` | Hand-written Terraform. |
-| CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | `937795a9bc` | `2fc6c70d2ee83aaf` | Hand-written. |
-| CB-IAM | `cloud-baseline/modules/secure-bucket/iam.tf` | design | `937795a9bc` | `bb71ea67208f7a71` | Hand-written Terraform. |
-| CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | `937795a9bc` | `af80db2176ce8c55` | Hand-written. |
-| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | `937795a9bc` | `ef440ecff2ff1043` | Hand-written. |
-| CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | `937795a9bc` | `0e70caa431b10746` | python demo.py |
-| CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | `937795a9bc` | `b1a41d0855c91aea` | Hand-written. |
-| CB-TAG-RULE | `cloud-baseline/policy/checkov/CB_2_required_tags.yaml` | design | `937795a9bc` | `8fb13626bbe8c240` | Hand-written. |
-| CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `937795a9bc` | `104d751cd8543627` | Hand-written. Run by `python demo.py`. |
-| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `937795a9bc` | `e65ef637b56453c6` | Hand-written. |
-| CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `937795a9bc` | `633e8f260ede49b9` | Hand-written Terraform. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `0d6c21580a` | `b834f91893dcdce6` | node demo.mjs |
-| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `0d6c21580a` | `5040cff280958192` | Hand-written. |
-| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `0d6c21580a` | `825f8f17ef735240` | Hand-written. |
-| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `0d6c21580a` | `5715797f3749d871` | Hand-written. |
-| SA-HEADERS | `secure-app/public/_headers` | design | `0d6c21580a` | `bc3cf104c7448c84` | Hand-written. |
-| SA-LOG | `secure-app/src/server/log.js` | design | `0d6c21580a` | `47533a6444ca10da` | Hand-written. |
-| SA-NETLIFY | `secure-app/netlify.toml` | design | `0d6c21580a` | `fc37fbd82feb5a84` | Hand-written. |
-| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `0d6c21580a` | `d2ab1a6c2ea16b51` | Hand-written. |
-| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `0d6c21580a` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
-| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `0d6c21580a` | `a8ca954115c1605c` | Hand-written. |
-| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `0d6c21580a` | `b7f96e87a926c7a8` | Hand-written. |
-| SA-STORE | `secure-app/src/server/store.js` | design | `0d6c21580a` | `e1a7540b95b645cf` | Hand-written. |
-| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `0d6c21580a` | `f61f89fb3f924d67` | Hand-written. |
-| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `0d6c21580a` | `0deb385650e564ef` | Hand-written. |
-| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `0d6c21580a` | `1ad69e672a023109` | Hand-written. |
-| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `ed9dec0718` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
-| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `ed9dec0718` | `1b6a9b62e545c234` | python -m gate control |
-| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `ed9dec0718` | `e9cc71d87700702f` | Hand-written. |
-| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `ed9dec0718` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
-| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `ed9dec0718` | `e524e1e9047db948` | python demo.py |
-| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `ed9dec0718` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
-| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `ed9dec0718` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
-| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `ed9dec0718` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
-| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `ed9dec0718` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `ed9dec0718` | `c2416585d3c4b831` | Hand-written. Linted by `python -m gate run --stage workflow`. |
-| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `ed9dec0718` | `02e68be7372c4c57` | Hand-written. Runs in the `workflow` stage. |
-| TM-CHECKS | `threat-models/tm/checks.py` | design | `cc9ccd1593` | `1d38fac0b7399a53` | Hand-written. |
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `cc9ccd1593` | `e763d20602e72bac` | python demo.py |
-| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `cc9ccd1593` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `cc9ccd1593` | `f396081d20b1ebd9` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `cc9ccd1593` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `cc9ccd1593` | `03c7e85cc9b9ed3e` | python demo.py |
+| CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | `ffd7934061` | `0773632f17b13e52` | Hand-written. main.tf reads its denied list from this file. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | `ffd7934061` | `f58c08f52a7469b5` | Hand-written Terraform. |
+| CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | `ffd7934061` | `2fc6c70d2ee83aaf` | Hand-written. |
+| CB-IAM | `cloud-baseline/modules/secure-bucket/iam.tf` | design | `ffd7934061` | `bb71ea67208f7a71` | Hand-written Terraform. |
+| CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | `ffd7934061` | `af80db2176ce8c55` | Hand-written. |
+| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | `ffd7934061` | `ef440ecff2ff1043` | Hand-written. |
+| CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | `ffd7934061` | `0e70caa431b10746` | python demo.py |
+| CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | `ffd7934061` | `b1a41d0855c91aea` | Hand-written. |
+| CB-TAG-RULE | `cloud-baseline/policy/checkov/CB_2_required_tags.yaml` | design | `ffd7934061` | `8fb13626bbe8c240` | Hand-written. |
+| CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `ffd7934061` | `104d751cd8543627` | Hand-written. Run by `python demo.py`. |
+| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `ffd7934061` | `e65ef637b56453c6` | Hand-written. |
+| CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `ffd7934061` | `633e8f260ede49b9` | Hand-written Terraform. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `f48cb3e105` | `b834f91893dcdce6` | node demo.mjs |
+| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `f48cb3e105` | `5040cff280958192` | Hand-written. |
+| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `f48cb3e105` | `825f8f17ef735240` | Hand-written. |
+| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `f48cb3e105` | `5715797f3749d871` | Hand-written. |
+| SA-HEADERS | `secure-app/public/_headers` | design | `f48cb3e105` | `bc3cf104c7448c84` | Hand-written. |
+| SA-LOG | `secure-app/src/server/log.js` | design | `f48cb3e105` | `47533a6444ca10da` | Hand-written. |
+| SA-NETLIFY | `secure-app/netlify.toml` | design | `f48cb3e105` | `fc37fbd82feb5a84` | Hand-written. |
+| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `f48cb3e105` | `435546a494d1354a` | Hand-written. |
+| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `f48cb3e105` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
+| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `f48cb3e105` | `a8ca954115c1605c` | Hand-written. |
+| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `f48cb3e105` | `b7f96e87a926c7a8` | Hand-written. |
+| SA-STORE | `secure-app/src/server/store.js` | design | `f48cb3e105` | `e1a7540b95b645cf` | Hand-written. |
+| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `f48cb3e105` | `f61f89fb3f924d67` | Hand-written. |
+| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `f48cb3e105` | `fd6b8b69999d0236` | Hand-written. |
+| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `f48cb3e105` | `1ad69e672a023109` | Hand-written. |
+| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `4589287405` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
+| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `4589287405` | `1b6a9b62e545c234` | python -m gate control |
+| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `4589287405` | `e9cc71d87700702f` | Hand-written. |
+| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `4589287405` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
+| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `4589287405` | `e524e1e9047db948` | python demo.py |
+| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `4589287405` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
+| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `4589287405` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
+| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `4589287405` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
+| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `4589287405` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `4589287405` | `c2416585d3c4b831` | Hand-written. Linted by `python -m gate run --stage workflow`. |
+| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `4589287405` | `02e68be7372c4c57` | Hand-written. Runs in the `workflow` stage. |
+| TM-CHECKS | `threat-models/tm/checks.py` | design | `66396b8446` | `1d38fac0b7399a53` | Hand-written. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `66396b8446` | `e763d20602e72bac` | python demo.py |
+| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `66396b8446` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `66396b8446` | `f3d80f753955ed23` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `66396b8446` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `66396b8446` | `926c2dc1008d5d84` | python demo.py |
 | VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `d396e2774c` | `802f84c363d52d27` | python scripts/check_fix_branches.py |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `d396e2774c` | `7d666f447a66d7a3` | python demo.py |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `d396e2774c` | `d300ab5a9c2c1d68` | Hand-written. |

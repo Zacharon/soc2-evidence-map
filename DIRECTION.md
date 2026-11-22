@@ -291,6 +291,17 @@ Found by a review pass over all six repositories, 2026-11-20:
     repair round; `--collect --rerun --strict` matched all 49 items and the
     five re-runs passed.
 
+26. **A second review of the repairs found two more.** CTL-07 said only the
+    exception register lets a secrets finding through, but the committed gate
+    report has one finding dropped by the policy's single excluded path, and
+    CTL-04 and CTL-07 left out the workflow's manual trigger. CTL-17 said the
+    sweep opens only the production store; it does so only given the
+    production context Netlify supplies (threat-models F-SA-5), and the claim
+    marker is meant to stop a second read, which is unverified on the hosted
+    store. All four now say so.
+    Re-pinned to secure-app f48cb3e, secure-pipeline 4589287, cloud-baseline
+    ffd7934 and threat-models 66396b8.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"

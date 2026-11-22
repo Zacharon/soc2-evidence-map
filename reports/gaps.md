@@ -93,7 +93,7 @@ These apply to every control, whatever is added to the repositories.
 
 Each repository states what it has not verified. Those statements bound every row of the matrix.
 
-**secure-pipeline** (pinned at `ed9dec0718`)
+**secure-pipeline** (pinned at `4589287405`)
 
 - The workflow has never run on GitHub. Nothing has been pushed.
 - Both branch rulesets are committed but not applied, and have not been accepted by the GitHub API. With one maintainer, the owner bypasses code-owner review on every change to the gate's own files.
@@ -101,7 +101,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - Reports come from one local run on Windows with the scanner database as it was that day.
 - Not re-run by this collector: The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download.
 
-**cloud-baseline** (pinned at `937795a9bc`)
+**cloud-baseline** (pinned at `ffd7934061`)
 
 - Nothing has been applied to AWS. No account or credential exists for it.
 - Every check ran offline against a plan and a mocked provider. Real IAM evaluation was never observed.
@@ -117,7 +117,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The scanner comparison is not re-run. It needs gitleaks, Trivy and Bandit.
 
-**secure-app** (pinned at `0d6c21580a`)
+**secure-app** (pinned at `f48cb3e105`)
 
 - The application is not deployed. No behaviour on the hosting platform has been observed.
 - Headers, TLS, rate limiting and the hourly sweep are declared in files and were never seen operating.
@@ -126,7 +126,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed.
 
-**threat-models** (pinned at `cc9ccd1593`)
+**threat-models** (pinned at `66396b8446`)
 
 - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
 - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.
