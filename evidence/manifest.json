@@ -6,16 +6,16 @@
       "commit": "ffd7934061148c923f41109df6787ca127955975"
     },
     "secure-app": {
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce"
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22"
     },
     "secure-pipeline": {
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a"
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa"
     },
     "threat-models": {
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0"
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56"
     },
     "vuln-fix-log": {
-      "commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd"
+      "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9"
     }
   },
   "evidence": {
@@ -106,261 +106,261 @@
     "SA-CHECKS": {
       "repo": "secure-app",
       "path": "reports/security-checks.json",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "b834f91893dcdce6be8402bb1be5d87d42ec38147bff0d0bf3a113eb53f5c63c",
       "bytes": 15952
     },
     "SA-CRYPTO": {
       "repo": "secure-app",
       "path": "public/js/crypto.js",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "5040cff28095819265aeffd9019ac02461b47675b9b0272c538b3faaabbcc27e",
       "bytes": 6304
     },
     "SA-DEPLOY": {
       "repo": "secure-app",
       "path": "scripts/deploy.mjs",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "825f8f17ef7352405cc82be3fc5c7d91746b8f97a163cf470f96369c600a611b",
       "bytes": 3808
     },
     "SA-HANDLERS": {
       "repo": "secure-app",
       "path": "src/server/handlers.js",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "5715797f3749d871c7275097e49cfd78496eecdcbf8a058156549d76aa64a801",
       "bytes": 4303
     },
     "SA-HEADERS": {
       "repo": "secure-app",
       "path": "public/_headers",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "bc3cf104c7448c840bf459a383749568d6d18f3954b79a5928490afd3ea4cf17",
       "bytes": 736
     },
     "SA-LOG": {
       "repo": "secure-app",
       "path": "src/server/log.js",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "47533a6444ca10da6667f9af938dbb86376a1f4fd0f4b27801e4f23849cf9367",
       "bytes": 1036
     },
     "SA-NETLIFY": {
       "repo": "secure-app",
       "path": "netlify.toml",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "fc37fbd82feb5a848f68d7ad8abf878de8de642c976f51d040957143d5bc511c",
       "bytes": 406
     },
     "SA-OPERATIONS": {
       "repo": "secure-app",
       "path": "docs/operations.md",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
-      "sha256": "65994ec5e682b30a832cc2e3f22895d1606d4174aa1ecdd688b75caaad81e5c6",
-      "bytes": 9668
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
+      "sha256": "a2c589df016d09ca95d483bd0532ca60ca5ca4915dc6c4be65fc715855fc27da",
+      "bytes": 9839
     },
     "SA-RULESET": {
       "repo": "secure-app",
       "path": ".github/rulesets/main.json",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "631885fed837b203eb8d84a2d41124eae23a3dbbbbc8310691c8d7c66414788e",
       "bytes": 849
     },
     "SA-SECURITY-MD": {
       "repo": "secure-app",
       "path": "SECURITY.md",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "a8ca954115c1605c3ce2042fc249727fe0cd3907ee188d297356a94c1a526174",
       "bytes": 1759
     },
     "SA-SECURITY-TXT": {
       "repo": "secure-app",
       "path": "public/.well-known/security.txt",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "b7f96e87a926c7a801d3eac4a8531e0f311a9da7d7cf2cb84f07c1fae4a5f010",
       "bytes": 272
     },
     "SA-STORE": {
       "repo": "secure-app",
       "path": "src/server/store.js",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "72ec6fb188548b50aa1aaf779084be975a39b10e31b4460faae132a2e7772a16",
       "bytes": 7858
     },
     "SA-SWEEP": {
       "repo": "secure-app",
       "path": "netlify/functions/sweep.mjs",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "f61f89fb3f924d6734785631dca076171870defc7cf44b8dc1f598d8def3ed44",
       "bytes": 594
     },
     "SA-THREAT-MODEL": {
       "repo": "secure-app",
       "path": "docs/threat-model.md",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
-      "sha256": "0a44ec56c5adca8602b6271eddaa733cbb5f621454350e35d8756fc378d9dec9",
-      "bytes": 22405
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
+      "sha256": "5c3fea80b15a9b45dd9e864813211161a49bdc78aa7c4c0db53dad07ece9d53f",
+      "bytes": 22473
     },
     "SA-VALIDATE": {
       "repo": "secure-app",
       "path": "src/server/validate.js",
-      "commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
+      "commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
       "sha256": "1ad69e672a023109bc55e235526967b9ce9aa6903a14744c54355e18be14562f",
       "bytes": 2092
     },
     "SP-CODEOWNERS": {
       "repo": "secure-pipeline",
       "path": ".github/CODEOWNERS",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "466c537ce943091ebc9ecf8ef814d611e998de7b4fc4df0cf9429d0daa047f92",
       "bytes": 658
     },
     "SP-CONTROL-RUN": {
       "repo": "secure-pipeline",
       "path": "reports/control.json",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "1b6a9b62e545c234851ee57851dc02898cc052c613a41365603df001c1c3a191",
       "bytes": 3612
     },
     "SP-DEPENDABOT": {
       "repo": "secure-pipeline",
       "path": ".github/dependabot.yml",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "e9cc71d87700702fb27ad22c273011a564e1d8d3306166bcaf6bf2c4cfece4ed",
       "bytes": 909
     },
     "SP-EXCEPTIONS": {
       "repo": "secure-pipeline",
       "path": "security/exceptions.toml",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "8d91a6722273ba29a0fb5a8cd17f1c64c76d55b55f5810211786eeeb7a0aba43",
       "bytes": 643
     },
     "SP-GATE-RUN": {
       "repo": "secure-pipeline",
       "path": "reports/gate.json",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "e524e1e9047db94841b5ec58c85630d63eff700728d7b5fa1e37fc8fc3777652",
       "bytes": 7773
     },
     "SP-POLICY": {
       "repo": "secure-pipeline",
       "path": "security/policy.toml",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "567e69f86d8aae9209602aa1a4c2a95fd2aace4ed7398d042405545bad2f7b6a",
       "bytes": 3012
     },
     "SP-RULESET": {
       "repo": "secure-pipeline",
       "path": ".github/rulesets/main.json",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "08e2fb5690a772f57d1fb47e6d8024aa5f497cecae031ea0973d2b8159504dba",
       "bytes": 1399
     },
     "SP-RULESET-CODE-OWNERS": {
       "repo": "secure-pipeline",
       "path": ".github/rulesets/gate-code-owners.json",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "f30ac3bc73a4d76212a5a9dd8ae10091f168fadbec561a1340c5ee0d1f123744",
       "bytes": 652
     },
     "SP-TOOLS": {
       "repo": "secure-pipeline",
       "path": "security/tools.toml",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "f8bf8be78a91b2d4f820d7c5a05ce46b222e381154e06d9087f42e925c06977c",
       "bytes": 2088
     },
     "SP-WORKFLOW": {
       "repo": "secure-pipeline",
       "path": ".github/workflows/security-gate.yml",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "c2416585d3c4b8313c8354f5116a77092cefbb54c5d4ab1fbe004b51e46c0077",
       "bytes": 8863
     },
     "SP-WORKFLOW-GUARD": {
       "repo": "secure-pipeline",
       "path": "gate/workflow_guard.py",
-      "commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
+      "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
       "sha256": "02e68be7372c4c57b6d1b57e9423715a8cf614201e4012fb1d93cd55c17e2358",
       "bytes": 13557
     },
     "TM-CHECKS": {
       "repo": "threat-models",
       "path": "tm/checks.py",
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
       "sha256": "1d38fac0b7399a53e029cf4ccca09e3c41bcfb13a44bc2c04ecbf78a24f991df",
       "bytes": 23351
     },
     "TM-FINDINGS": {
       "repo": "threat-models",
       "path": "FINDINGS.md",
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
       "sha256": "e763d20602e72bace2a58bbc6925fa132f8814e376a2e8239013c2235b36ec8b",
       "bytes": 32382
     },
     "TM-MODEL-CB": {
       "repo": "threat-models",
       "path": "models/cloud-baseline/model.yaml",
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
       "sha256": "922604ffa3de9b02ba0d5610e8755897d2ed0c1adf29ca05684b9fff4641334a",
       "bytes": 49705
     },
     "TM-MODEL-SA": {
       "repo": "threat-models",
       "path": "models/secure-app/model.yaml",
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
-      "sha256": "51149838bd96d4c5ed25e757ca65a1740d133b48d7c1d616a247d3d925445b51",
-      "bytes": 52560
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
+      "sha256": "c68831026c30a91c1a619cf3264f94df86a6f72061b9a3fc614005577d0fa07a",
+      "bytes": 52719
     },
     "TM-MODEL-SP": {
       "repo": "threat-models",
       "path": "models/secure-pipeline/model.yaml",
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
       "sha256": "016c201867ceac17731e09f7cbbab9960a49854f2176fd0e438b76c01e7fdbee",
       "bytes": 40758
     },
     "TM-VALIDATION": {
       "repo": "threat-models",
       "path": "reports/validation.json",
-      "commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
-      "sha256": "a8a84b794b8e342d4c4498177a31d6a1da3a7c5acf329d28ab5230b43acf45cd",
+      "commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
+      "sha256": "ca57b12d440096874a1ca7a2cf2aa33eb69280d9acb550301ae4f79311230b7e",
       "bytes": 8621
     },
     "VF-BRANCHES": {
       "repo": "vuln-fix-log",
       "path": "reports/fix-branches.json",
-      "commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd",
-      "sha256": "e318975cd9c9ab81ca2d266788b66bb4821c25f4c92d78ea8584412c41848f93",
-      "bytes": 13405
+      "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
+      "sha256": "c29e09ac8208ff8d66e80e823461ae98438402f1eb52e75f2770acaa2acb95e8",
+      "bytes": 14102
     },
     "VF-EXPLOITS": {
       "repo": "vuln-fix-log",
       "path": "reports/exploit-results.json",
-      "commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd",
+      "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
       "sha256": "7d666f447a66d7a325f092603d16f9daf0e6d53ee3fbe3401e38cf949e9f9b87",
       "bytes": 4259
     },
     "VF-PR-DRAFT": {
       "repo": "vuln-fix-log",
       "path": "docs/pull-requests/03-idor-ticket-access.md",
-      "commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd",
-      "sha256": "bae519c35ce28fc1849f37d9bf34b3626fbdeec82587e81f1ec643ab13d63170",
-      "bytes": 2964
+      "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
+      "sha256": "b6b7b37bfe1eca872909951b7accd0dd74adbaf26a61e12e902f1d7a26f42334",
+      "bytes": 2994
     },
     "VF-SCANNERS": {
       "repo": "vuln-fix-log",
       "path": "reports/scanner-comparison.json",
-      "commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd",
+      "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
       "sha256": "49c0a67aa02847adf90adab9e5dafbc3e0e0c5d18a4d4a5a7dfe48229e628a04",
       "bytes": 5894
     },
     "VF-WRITEUP": {
       "repo": "vuln-fix-log",
       "path": "findings/F-03-idor-ticket-access.md",
-      "commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd",
-      "sha256": "04887e83295f7eceb37c01fa9cfd6d7a4af4579f664ee2a651e0ec145baebc9d",
-      "bytes": 4986
+      "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
+      "sha256": "da6890862e7b58c96b0350ace3db5511d9f695ad7940a226e530b6f2ee0bcdb9",
+      "bytes": 5082
     }
   }
 }

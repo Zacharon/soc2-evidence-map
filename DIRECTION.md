@@ -307,6 +307,11 @@ Found by a review pass over all six repositories, 2026-11-20:
     with none it sweeps the non-production store instead. It now says so.
     Re-pinned to the follow-up commits of secure-app, secure-pipeline,
     vuln-fix-log and threat-models.
+    A review of that change found CTL-17 still naming only manual cleanup
+    when a delete fails; a sweep or a purge also removes the ciphertext, and
+    only in the draft store with the production context is manual cleanup
+    the one route. It now says so, and the pins moved to the commits that
+    fixed the review's findings in those repositories.
 
 ## 5. Verification
 

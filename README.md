@@ -138,11 +138,11 @@ Evidence by repository:
 
 | Repository | Pinned commit | Design | Check-run | Control-run | Operating |
 |---|---|---|---|---|---|
-| `secure-pipeline` | `4b78b24acb` | 9 | 1 | 1 | 0 |
+| `secure-pipeline` | `500daeaeb7` | 9 | 1 | 1 | 0 |
 | `cloud-baseline` | `ffd7934061` | 11 | 0 | 1 | 0 |
-| `vuln-fix-log` | `f9944edbd5` | 2 | 3 | 0 | 0 |
-| `secure-app` | `cce006421f` | 14 | 1 | 0 | 0 |
-| `threat-models` | `8fb9f68c47` | 5 | 1 | 0 | 0 |
+| `vuln-fix-log` | `c0317b4c38` | 2 | 3 | 0 | 0 |
+| `secure-app` | `b7ede54abc` | 14 | 1 | 0 | 0 |
+| `threat-models` | `8faad75650` | 5 | 1 | 0 | 0 |
 
 Evidence was last collected on 2026-11-22. 5 of 5 cheap re-run commands passed in that collection.
 <!-- END GENERATED: summary -->

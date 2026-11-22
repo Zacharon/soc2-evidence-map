@@ -93,7 +93,7 @@ These apply to every control, whatever is added to the repositories.
 
 Each repository states what it has not verified. Those statements bound every row of the matrix.
 
-**secure-pipeline** (pinned at `4b78b24acb`)
+**secure-pipeline** (pinned at `500daeaeb7`)
 
 - The workflow has never run on GitHub. Nothing has been pushed.
 - Both branch rulesets are committed but not applied, and have not been accepted by the GitHub API. With one maintainer, the owner bypasses code-owner review on every change to the gate's own files.
@@ -110,14 +110,14 @@ Each repository states what it has not verified. Those statements bound every ro
 - The branch ruleset is committed but not applied. The optional admin lock is off by default and the scanned example does not set it.
 - Not re-run by this collector: Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds.
 
-**vuln-fix-log** (pinned at `f9944edbd5`)
+**vuln-fix-log** (pinned at `c0317b4c38`)
 
 - The flaws were planted in a toy application. This is not remediation of findings in a real system.
 - The fix branches exist locally. No pull request has been opened and no review has happened.
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The scanner comparison is not re-run. It needs gitleaks, Trivy and Bandit.
 
-**secure-app** (pinned at `cce006421f`)
+**secure-app** (pinned at `b7ede54abc`)
 
 - The application is not deployed. No behaviour on the hosting platform has been observed.
 - Headers, TLS, rate limiting and the hourly sweep are declared in files and were never seen operating.
@@ -126,7 +126,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed.
 
-**threat-models** (pinned at `8fb9f68c47`)
+**threat-models** (pinned at `8faad75650`)
 
 - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
 - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.

@@ -414,7 +414,7 @@ To become period evidence: Apply it, then report on tags from the live account o
 
 ### CTL-17: Confidential data is disposed of
 
-A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. The scheduled sweep runs on the published production deploy and, given the production context Netlify supplies, opens only the production store (with no context it falls back to the non-production store, threat-models F-SA-5); when it gets that context, data that draft deploys write is refused once expired but must be deleted by hand. If a delete fails, the ciphertext stays until a sweep removes it (in the draft store, when the sweep has the production context, until it is deleted by hand), and the claim marker is meant to stop any second read (one winner among simultaneous readers is not verified on the hosted store).
+A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. The scheduled sweep runs on the published production deploy and, given the production context Netlify supplies, opens only the production store (with no context it falls back to the non-production store, threat-models F-SA-5); when it gets that context, data that draft deploys write is refused once expired but must be deleted by hand. If a delete fails, the ciphertext stays until a sweep, a purge or manual cleanup removes it (in the draft store, when the sweep has the production context, only a manual cleanup does), and the claim marker is meant to stop any second read (one winner among simultaneous readers is not verified on the hosted store).
 
 Supports part of: C1.2.
 
@@ -572,43 +572,43 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 | CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `ffd7934061` | `104d751cd8543627` | Hand-written. Run by `python demo.py`. |
 | CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `ffd7934061` | `e65ef637b56453c6` | Hand-written. |
 | CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `ffd7934061` | `633e8f260ede49b9` | Hand-written Terraform. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `cce006421f` | `b834f91893dcdce6` | node demo.mjs |
-| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `cce006421f` | `5040cff280958192` | Hand-written. |
-| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `cce006421f` | `825f8f17ef735240` | Hand-written. |
-| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `cce006421f` | `5715797f3749d871` | Hand-written. |
-| SA-HEADERS | `secure-app/public/_headers` | design | `cce006421f` | `bc3cf104c7448c84` | Hand-written. |
-| SA-LOG | `secure-app/src/server/log.js` | design | `cce006421f` | `47533a6444ca10da` | Hand-written. |
-| SA-NETLIFY | `secure-app/netlify.toml` | design | `cce006421f` | `fc37fbd82feb5a84` | Hand-written. |
-| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `cce006421f` | `65994ec5e682b30a` | Hand-written. |
-| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `cce006421f` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
-| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `cce006421f` | `a8ca954115c1605c` | Hand-written. |
-| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `cce006421f` | `b7f96e87a926c7a8` | Hand-written. |
-| SA-STORE | `secure-app/src/server/store.js` | design | `cce006421f` | `72ec6fb188548b50` | Hand-written. |
-| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `cce006421f` | `f61f89fb3f924d67` | Hand-written. |
-| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `cce006421f` | `0a44ec56c5adca86` | Hand-written. |
-| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `cce006421f` | `1ad69e672a023109` | Hand-written. |
-| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `4b78b24acb` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
-| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `4b78b24acb` | `1b6a9b62e545c234` | python -m gate control |
-| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `4b78b24acb` | `e9cc71d87700702f` | Hand-written. |
-| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `4b78b24acb` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
-| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `4b78b24acb` | `e524e1e9047db948` | python demo.py |
-| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `4b78b24acb` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
-| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `4b78b24acb` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
-| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `4b78b24acb` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
-| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `4b78b24acb` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `4b78b24acb` | `c2416585d3c4b831` | Hand-written. Linted by `python -m gate run --stage workflow`. |
-| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `4b78b24acb` | `02e68be7372c4c57` | Hand-written. Runs in the `workflow` stage. |
-| TM-CHECKS | `threat-models/tm/checks.py` | design | `8fb9f68c47` | `1d38fac0b7399a53` | Hand-written. |
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `8fb9f68c47` | `e763d20602e72bac` | python demo.py |
-| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `8fb9f68c47` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `8fb9f68c47` | `51149838bd96d4c5` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `8fb9f68c47` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `8fb9f68c47` | `a8a84b794b8e342d` | python demo.py |
-| VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `f9944edbd5` | `e318975cd9c9ab81` | python scripts/check_fix_branches.py |
-| VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `f9944edbd5` | `7d666f447a66d7a3` | python demo.py |
-| VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `f9944edbd5` | `bae519c35ce28fc1` | Hand-written. |
-| VF-SCANNERS | `vuln-fix-log/reports/scanner-comparison.json` | check-run | `f9944edbd5` | `49c0a67aa02847ad` | python scripts/scan_compare.py |
-| VF-WRITEUP | `vuln-fix-log/findings/F-03-idor-ticket-access.md` | design | `f9944edbd5` | `04887e83295f7ece` | Hand-written. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `b7ede54abc` | `b834f91893dcdce6` | node demo.mjs |
+| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `b7ede54abc` | `5040cff280958192` | Hand-written. |
+| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `b7ede54abc` | `825f8f17ef735240` | Hand-written. |
+| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `b7ede54abc` | `5715797f3749d871` | Hand-written. |
+| SA-HEADERS | `secure-app/public/_headers` | design | `b7ede54abc` | `bc3cf104c7448c84` | Hand-written. |
+| SA-LOG | `secure-app/src/server/log.js` | design | `b7ede54abc` | `47533a6444ca10da` | Hand-written. |
+| SA-NETLIFY | `secure-app/netlify.toml` | design | `b7ede54abc` | `fc37fbd82feb5a84` | Hand-written. |
+| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `b7ede54abc` | `a2c589df016d09ca` | Hand-written. |
+| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `b7ede54abc` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
+| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `b7ede54abc` | `a8ca954115c1605c` | Hand-written. |
+| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `b7ede54abc` | `b7f96e87a926c7a8` | Hand-written. |
+| SA-STORE | `secure-app/src/server/store.js` | design | `b7ede54abc` | `72ec6fb188548b50` | Hand-written. |
+| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `b7ede54abc` | `f61f89fb3f924d67` | Hand-written. |
+| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `b7ede54abc` | `5c3fea80b15a9b45` | Hand-written. |
+| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `b7ede54abc` | `1ad69e672a023109` | Hand-written. |
+| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `500daeaeb7` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
+| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `500daeaeb7` | `1b6a9b62e545c234` | python -m gate control |
+| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `500daeaeb7` | `e9cc71d87700702f` | Hand-written. |
+| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `500daeaeb7` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
+| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `500daeaeb7` | `e524e1e9047db948` | python demo.py |
+| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `500daeaeb7` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
+| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `500daeaeb7` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
+| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `500daeaeb7` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
+| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `500daeaeb7` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `500daeaeb7` | `c2416585d3c4b831` | Hand-written. Linted by `python -m gate run --stage workflow`. |
+| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `500daeaeb7` | `02e68be7372c4c57` | Hand-written. Runs in the `workflow` stage. |
+| TM-CHECKS | `threat-models/tm/checks.py` | design | `8faad75650` | `1d38fac0b7399a53` | Hand-written. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `8faad75650` | `e763d20602e72bac` | python demo.py |
+| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `8faad75650` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `8faad75650` | `c68831026c30a91c` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `8faad75650` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `8faad75650` | `ca57b12d44009687` | python demo.py |
+| VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `c0317b4c38` | `c29e09ac8208ff8d` | python scripts/check_fix_branches.py |
+| VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `c0317b4c38` | `7d666f447a66d7a3` | python demo.py |
+| VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `c0317b4c38` | `b6b7b37bfe1eca87` | Hand-written. |
+| VF-SCANNERS | `vuln-fix-log/reports/scanner-comparison.json` | check-run | `c0317b4c38` | `49c0a67aa02847ad` | python scripts/scan_compare.py |
+| VF-WRITEUP | `vuln-fix-log/findings/F-03-idor-ticket-access.md` | design | `c0317b4c38` | `da6890862e7b58c9` | Hand-written. |
 
 ## Why each run has the type it has
 
