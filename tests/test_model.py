@@ -203,8 +203,15 @@ def test_every_count_in_a_shows_line_is_checked_against_the_evidence(real):
     assert unbacked_counts(real.evidence) == []
 
 
-@pytest.mark.parametrize("shows", ["0 of 247 evidence pointers resolved", "246 of 246 evidence pointers resolved", "247 of 248 evidence pointers resolved"])
-def test_negative_control_a_count_the_file_does_not_hold_is_caught(real, shows):
+@pytest.mark.parametrize("found, total", [(0, 0), (-1, -1), (0, 1)], ids=["zero-found", "both-one-less", "total-one-more"])
+def test_negative_control_a_count_the_file_does_not_hold_is_caught(real, found, total):
+    """Offsets from the pinned total, so the cases stay meaningful after a re-pin (repair review, 2026-11-22).
+
+    "0 of <total>" is the case the first version of the count test let through,
+    taking the 0 from the `failed` and `skipped` expectations.
+    """
     item = copy.deepcopy(real.evidence["TM-VALIDATION"])
-    item["shows"] = f"One run of the validator. Verdict pass, {shows}."
+    pinned = next(e["equals"] for e in item["expect"] if e.get("pointer") == "/evidence/total")
+    shown_found = found if found == 0 and total == 0 else pinned + found
+    item["shows"] = f"One run of the validator. Verdict pass, {shown_found} of {pinned + total} evidence pointers resolved."
     assert unbacked_counts({"TM-VALIDATION": item})

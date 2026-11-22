@@ -277,6 +277,20 @@ Found by a review pass over all six repositories, 2026-11-20:
     counts are unchanged. `tests/test_cli.py` names the secure-pipeline pin
     and was moved with it.
 
+25. **A review of the item 23 and 24 repairs found three more.** The count
+    test's negative controls were fixed numbers (0 of 247 and others); after
+    the re-pin to 249 they no longer exercised the bug they name, since the
+    first version of the test would also have rejected them. They are now
+    offsets from the pinned total, and "0 of <total>" fails with that first
+    version. CTL-17 promised that a sweep cleans up after a failed delete,
+    but the sweep never opens the draft store; it now says so. CTL-07 now
+    names the workflow's triggers and the exception register, and CTL-10
+    the KMS permission a same-account reader needs with SSE-KMS on.
+    Re-pinned to secure-app 0d6c215, secure-pipeline ed9dec0,
+    cloud-baseline 937795a and threat-models cc9ccd1, the commits of that
+    repair round; `--collect --rerun --strict` matched all 49 items and the
+    five re-runs passed.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"

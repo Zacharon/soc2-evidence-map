@@ -664,7 +664,7 @@ controls:
 
   - id: CTL-07
     title: Secrets stay out of source
-    statement: The gate scans the working tree and the git history for secrets, the workflow is written to run it on every change, and a finding fails the build. The scan has run locally, not on GitHub.
+    statement: The gate scans the working tree and the git history for secrets. The workflow is written to run it on every pull request, every push to main and once a week, and a finding fails the build unless it is accepted in the exception register. The scan has run locally, not on GitHub.
     criteria: [CC6.1]
     evidence: [SP-GATE-RUN, SP-CONTROL-RUN, VF-SCANNERS]
     auditor_still_needs:
@@ -701,7 +701,7 @@ controls:
 
   - id: CTL-10
     title: Least-privilege read access
-    statement: The module provisions a scoped reader role that only named principals may assume, with list and get on one bucket. It is not the only route to the data, because an identity in the same account with a broad S3 grant in its own IAM policy can also read the bucket (threat-models F-CB-2).
+    statement: The module provisions a scoped reader role that only named principals may assume, with list and get on one bucket. It is not the only route to the data, because an identity in the same account with a broad S3 grant in its own IAM policy can also read the bucket, given kms:Decrypt on the key when SSE-KMS is on (threat-models F-CB-2).
     criteria: [CC6.3, CC6.1]
     evidence: [CB-IAM, CB-TESTS, CB-RESULTS]
     auditor_still_needs:
@@ -785,7 +785,7 @@ controls:
 
   - id: CTL-17
     title: Confidential data is disposed of
-    statement: A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. If a delete fails, the ciphertext stays until a sweep removes it, and the claim stops any second read.
+    statement: A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. The scheduled sweep runs on the production deploy and opens only the production store; data that draft deploys write is refused once expired but must be deleted by hand. If a delete fails, the ciphertext stays until a sweep removes it (in the draft store, until it is deleted by hand), and the claim stops any second read.
     criteria: [C1.2]
     evidence: [SA-STORE, SA-SWEEP, CB-BUCKET, SA-CHECKS]
     auditor_still_needs:
