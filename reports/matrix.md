@@ -31,7 +31,7 @@ Evidence types: `design` defines the control; `check-run` is one run of a check 
 
 ### CTL-01: Merge gate
 
-In secure-pipeline, cloud-baseline and secure-app, a change reaches the default branch only through a pull request whose required checks have passed. Force pushes and branch deletion are blocked, and no actor may bypass the ruleset.
+In secure-pipeline, cloud-baseline and secure-app, a committed branch ruleset is written so that a change reaches the default branch only through a pull request whose required checks have passed, with force pushes and branch deletion blocked and no bypass actor. The rulesets are not applied, so today nothing is enforced.
 
 Supports part of: CC8.1.
 
@@ -42,7 +42,7 @@ Strongest evidence for this control: a verification check ran once.
 | SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | Ruleset for the default branch. Pull request required, force push and deletion blocked, nine status checks required, no bypass actors. | Committed, not applied to any GitHub repository. |
 | CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | Ruleset for the default branch. Pull request required, force push and deletion blocked, the offline policy gate required, no bypass actors. | Committed, not applied. |
 | SA-RULESET | `secure-app/.github/rulesets/main.json` | design | Ruleset for the default branch. Pull request required, force push and deletion blocked, the `verify` job required, no bypass actors. | Committed, not applied. |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | Workflow with one job per scanner stage, a negative-control job, a weekly schedule and a read-only token. | Never run on GitHub. |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | Workflow with one job per scanner stage, a negative-control job, a weekly schedule, and a read-only token except for security-events write on the two jobs that upload SARIF. | Never run on GitHub. |
 | SP-GATE-RUN | `secure-pipeline/reports/gate.json` | check-run here (control-run of CTL-04, CTL-07) | One local run of the gate on the repository. Six stages passed and the image stage did not run. | Local run on one day. The image stage is marked NOT RUN. |
 | SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions. | Local run on one day. The image stage is marked NOT RUN. |
 
@@ -57,7 +57,7 @@ To become period evidence: Push the repositories, apply the rulesets, and keep t
 
 ### CTL-02: Release gate
 
-A deploy is built only if the tests and security checks pass, and the deploy script refuses to run without its preconditions.
+secure-app's host build command is the test and security check run, so a failing check would stop a build there, and its deploy script refuses to deploy without its preconditions. No build or deploy has run on the host.
 
 Supports part of: CC8.1.
 
@@ -67,7 +67,7 @@ Strongest evidence for this control: a verification check ran once.
 |---|---|---|---|---|
 | SA-NETLIFY | `secure-app/netlify.toml` | design | The host's build command is the test and security check run, so a failing check stops a deploy. | No build has ever run on the host. |
 | SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | A deploy script that plans by default and deploys only with explicit confirmation and passing preconditions. | Never run against a real site. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -79,7 +79,7 @@ To become period evidence: Deploy the application and retain the host's deploy l
 
 ### CTL-03: Infrastructure policy gate
 
-Infrastructure code is checked against written policy rules before it could be applied, and a suppressed rule needs a written reason on the resource it applies to.
+Infrastructure code is checked offline against written policy rules, and a suppressed rule needs a written reason on the resource it applies to. The check has run locally; nothing has been applied, and the workflow written to run it on GitHub has not run.
 
 Supports part of: CC8.1, CC7.1.
 
@@ -87,8 +87,8 @@ Strongest evidence for this control: the control was observed executing once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | The one scanner configuration used locally and in CI. It loads the custom rules and holds no global skip list. | - |
-| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | A custom policy rule that requires every bucket policy to deny requests made without TLS. | - |
+| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | The one scanner configuration, used by demo.py locally and written to be used in CI. It loads the custom rules and holds no global skip list. | - |
+| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | A custom policy rule that requires every bucket policy to deny plain-HTTP requests (aws:SecureTransport false), allowing only the AWS service-principal exemption. It does not check the TLS 1.2 deny. | - |
 | CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | The list of checks that must fail on the deliberately insecure example. | - |
 | CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check. | Offline, against a plan and a mocked provider. Nothing was applied. |
 
@@ -103,7 +103,7 @@ To become period evidence: Apply through a pipeline, keep the gate result with e
 
 ### CTL-04: Vulnerability scanning with a failing threshold
 
-Dependencies, the Dockerfile, Python source, secrets and workflows are scanned on every pull request, every push to main and once a week. At the pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every stage with a severity scale, whatever the scanner's confidence and whether or not a fix is published. Bandit findings also fail at MEDIUM, but only at MEDIUM confidence or higher. Any secret, workflow or policy finding fails. A finding does not fail the build if it is accepted in the exception register (at most 90 days, with an owner and a reason of at least 20 characters), or if it lies under the one excluded path, fixtures/insecure, which the negative-control run scans on its own.
+The workflow is written to scan dependencies, the Dockerfile, Python source, secrets and workflows on every pull request, every push to main and once a week; it has not run on GitHub, and one local run is the evidence. At the pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every stage with a severity scale, whatever the scanner's confidence and whether or not a fix is published. Bandit findings also fail at MEDIUM, but only at MEDIUM confidence or higher. Any secret, workflow or policy finding fails. A finding does not fail the build if it is accepted in the exception register (at most 90 days, with an owner and a reason of at least 20 characters), or if it lies under the one excluded path, fixtures/insecure, which the negative-control run scans on its own.
 
 Supports part of: CC7.1.
 
@@ -114,7 +114,7 @@ Note: The threshold is the one in secure-pipeline's security/policy.toml at the 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
 | SP-POLICY | `secure-pipeline/security/policy.toml` | design | The gate policy. CRITICAL, HIGH and UNKNOWN fail whether or not a fix is published. Bandit also fails at MEDIUM, at MEDIUM confidence or higher. Exceptions last at most 90 days, and one path is excluded. | - |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | Workflow with one job per scanner stage, a negative-control job, a weekly schedule and a read-only token. | Never run on GitHub. |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | Workflow with one job per scanner stage, a negative-control job, a weekly schedule, and a read-only token except for security-events write on the two jobs that upload SARIF. | Never run on GitHub. |
 | SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | Update proposals for actions, Python packages and the base image, held back for a week after release. | Dependabot has never run, because the repository is not on GitHub. |
 | SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | One local run of the gate on the repository. Six stages passed and the image stage did not run. | Local run on one day. The image stage is marked NOT RUN. |
 | SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions. | Local run on one day. The image stage is marked NOT RUN. |
@@ -164,7 +164,7 @@ Strongest evidence for this control: a verification check ran once.
 | VF-WRITEUP | `vuln-fix-log/findings/F-03-idor-ticket-access.md` | design | An example finding write-up. Location, how it was found, exploit, impact, fix, and what the fix does not cover. | The flaw was planted. One of six write-ups. |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | The pull request text for one fix. This is the change record a reviewer would approve. | A draft. No pull request has been opened or reviewed. |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | One run of six exploits against the code before and after. All six work before and are refused after. | Planted flaws in a toy application. |
-| VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | One check that each fix is on its own branch, that every commit on it changes only that fix's files, and that the branch fixes exactly its own flaw. | Local branches. Nothing has been pushed. |
+| VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | One check that each fix is on its own branch, that every commit on it changes only that fix's files or only the one shared PR-text test (which must match main), and that the branch fixes exactly its own flaw. | Local branches. Nothing has been pushed. |
 | VF-SCANNERS | `vuln-fix-log/reports/scanner-comparison.json` | check-run | One scanner run on the code before and after. The hardcoded key is flagged before, nothing is flagged after, and two flaws are missed by every scanner. | - |
 
 What an auditor would still need:
@@ -177,7 +177,7 @@ To become period evidence: Open the pull requests, then track real findings in a
 
 ### CTL-07: Secrets stay out of source
 
-The working tree and the git history are scanned for secrets on every change, and a finding fails the build.
+The gate scans the working tree and the git history for secrets, the workflow is written to run it on every change, and a finding fails the build. The scan has run locally, not on GitHub.
 
 Supports part of: CC6.1.
 
@@ -199,7 +199,7 @@ To become period evidence: Retain the secret scan results from the workflow runs
 
 ### CTL-08: Pinned pipeline supply chain
 
-Third-party actions are pinned to commit ids, scanner binaries are verified by checksum before use, and the workflow token is read-only. In secure-pipeline an allowlist also rejects any workflow trigger, job, step, command, action, action input or environment variable it does not name.
+Third-party actions are pinned to commit ids, scanner binaries are verified by checksum before use, and the workflow token is read-only except for security-events write on the jobs that upload SARIF. In secure-pipeline an allowlist also rejects any workflow trigger, job, step, command, action, action input or environment variable it does not name.
 
 Supports part of: CC6.8.
 
@@ -209,12 +209,12 @@ Note: The gate run applied the pin check and the allowlist to the real workflow,
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | Scanner binaries pinned by version and SHA-256. The installer refuses a download whose hash differs. | - |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | Workflow with one job per scanner stage, a negative-control job, a weekly schedule and a read-only token. | Never run on GitHub. |
+| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | Scanner binaries pinned by version and SHA-256. The installer, scripts/install_scanners.py, which is not hashed here, refuses a download whose hash differs. | - |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | Workflow with one job per scanner stage, a negative-control job, a weekly schedule, and a read-only token except for security-events write on the two jobs that upload SARIF. | Never run on GitHub. |
 | SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | An allowlist for the gate's workflow. Only named triggers, jobs, steps, commands, actions at exact commits and environment variables are accepted, so a gate step cannot be made non-blocking. | Reads the workflow text. It cannot see what a step does at run time. |
 | SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions. | Local run on one day. The image stage is marked NOT RUN. |
 | CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | CI tool installer that pins versions and verifies checksums. | Never executed. CI has not run. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -226,7 +226,7 @@ To become period evidence: Retain workflow logs for the period and the review hi
 
 ### CTL-09: Storage is private by default
 
-As the module configures them, the buckets are not public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing. An identity in the account with broad S3 rights can still change those settings unless the optional admin lock (CTL-21) is on, and it is off by default.
+As the module configures them, the buckets are not public. Public access is blocked in all four ways and ACLs are disabled. The data bucket's policy is deny-only; the log bucket's policy allows only S3 log delivery. An identity in the account with broad S3 rights can still change those settings unless the optional admin lock (CTL-21) is on, and it is off by default.
 
 Supports part of: CC6.1, CC6.6.
 
@@ -234,7 +234,7 @@ Strongest evidence for this control: a verification check ran once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
 | CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | Terraform tests that assert each security property of the module against a mocked provider. | - |
 | CB-RESULTS | `cloud-baseline/reports/results.json` | check-run here (control-run of CTL-03) | One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check. | Offline, against a plan and a mocked provider. Nothing was applied. |
 
@@ -248,7 +248,7 @@ To become period evidence: Apply it, then record the live configuration on a sch
 
 ### CTL-10: Least-privilege read access
 
-Read access to stored data is granted through one role that only named principals may assume, with list and get on one bucket.
+The module provisions a scoped reader role that only named principals may assume, with list and get on one bucket. It is not the only route to the data, because an identity in the same account with a broad S3 grant in its own IAM policy can also read the bucket (threat-models F-CB-2).
 
 Supports part of: CC6.3, CC6.1.
 
@@ -270,7 +270,7 @@ To become period evidence: Apply it, then keep access review records and the ide
 
 ### CTL-11: Encryption at rest and in transit
 
-Stored data is encrypted by default, requests without TLS are denied, and the secret application encrypts in the browser so its server holds ciphertext only.
+Stored data is encrypted by default (SSE-S3, or SSE-KMS when a key is given). Requests over plain HTTP or TLS below 1.2 are denied, except that the log bucket's denies exempt AWS service principals so log delivery works. The secret application encrypts each secret's content in the browser, so its server holds the ciphertext with its IV, lifetime and verifier hash, never the key or the plaintext.
 
 Supports part of: CC6.1, CC6.7.
 
@@ -278,12 +278,13 @@ Strongest evidence for this control: a verification check ran once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
-| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | A custom policy rule that requires every bucket policy to deny requests made without TLS. | - |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
+| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | A custom policy rule that requires every bucket policy to deny plain-HTTP requests (aws:SecureTransport false), allowing only the AWS service-principal exemption. It does not check the TLS 1.2 deny. | - |
 | CB-RESULTS | `cloud-baseline/reports/results.json` | check-run here (control-run of CTL-03) | One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check. | Offline, against a plan and a mocked provider. Nothing was applied. |
-| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | Encryption in the browser with a new key per secret, so the server stores ciphertext only. | - |
+| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | Encryption of each secret's content in the browser with a new key per secret. The key stays in the link fragment. | - |
 | SA-HEADERS | `secure-app/public/_headers` | design | Content security policy, HSTS and the other response headers for the static site. | Read from the file. Never observed as served by the host. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-STORE | `secure-app/src/server/store.js` | design | One-time read. A reveal checks the verifier, claims the secret and attempts to delete it; an expired secret is refused. If the delete fails, the claim still stops any second read. | The one-winner guarantee under simultaneous readers was not tested on the hosted store. |
 
 What an auditor would still need:
 
@@ -295,7 +296,7 @@ To become period evidence: Deploy, then run the outside-in check on a schedule a
 
 ### CTL-12: Hardened application edge
 
-The application accepts one request shape per endpoint, serves a strict content security policy, and declares a per-address rate limit.
+The application accepts one request shape per endpoint, is configured to serve a strict content security policy, and declares a per-address rate limit. The headers and the limit are in files and have not been observed on the host.
 
 Supports part of: CC6.6.
 
@@ -305,7 +306,7 @@ Strongest evidence for this control: a verification check ran once.
 |---|---|---|---|---|
 | SA-VALIDATE | `secure-app/src/server/validate.js` | design | Server-side request validation. One accepted shape per endpoint. | - |
 | SA-HEADERS | `secure-app/public/_headers` | design | Content security policy, HSTS and the other response headers for the static site. | Read from the file. Never observed as served by the host. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -317,7 +318,7 @@ To become period evidence: Deploy, then keep the results of the live check from 
 
 ### CTL-13: Logs are produced for later monitoring
 
-Access to stored data is logged to a separate bucket, and the application logs security-relevant events without recording secrets.
+The module configures access logging to a separate bucket, and the application is written to log security-relevant events without recording secrets. No log has been delivered or produced by a running system.
 
 Supports part of: CC7.2.
 
@@ -327,7 +328,7 @@ Note: Producing logs is a precondition for this criterion, not the criterion. No
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
 | SA-LOG | `secure-app/src/server/log.js` | design | Deny-by-default logging. Events are logged with a one-way tag, never the secret, ciphertext or id. | - |
 | SA-OPERATIONS | `secure-app/docs/operations.md` | design | What is logged, what to watch, how to take the service down, and what to do when a vulnerability is reported. | Written, not set up. No alert exists and no log has been produced by a live service. |
 
@@ -355,8 +356,8 @@ Note: This is risk analysis for three systems. The criterion is about risk to th
 | TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | Threat model of the secret sharing app. Assets, trust boundaries, data flows, STRIDE threats each rated for likelihood and impact with reasoning, ATT&CK techniques and kill chains. | Written by one author from code and documents. Nothing was attacked. |
 | TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | Threat model of the security gate as an attack surface, with rated threats, ATT&CK techniques and kill chains. | Written by one author from code and documents. Nothing was attacked. |
 | TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | Threat model of the bucket, its reader role and the Terraform change path, with rated threats, ATT&CK techniques and kill chains. | Written by one author from code and documents. Nothing was attacked. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 247 of 247 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 249 of 249 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -368,7 +369,7 @@ To become period evidence: Review the model on a schedule and at each significan
 
 ### CTL-15: Vulnerability disclosure route
 
-Outside parties have a published route to report a vulnerability, and there is a written procedure for handling a report.
+A route for outside parties to report a vulnerability is prepared (SECURITY.md and security.txt), and there is a written procedure for handling a report. The route works only once the repository is published and private reporting is switched on, and the site is not deployed.
 
 Supports part of: CC2.3.
 
@@ -379,7 +380,7 @@ Strongest evidence for this control: a verification check ran once.
 | SA-SECURITY-MD | `secure-app/SECURITY.md` | design | How an outside party reports a vulnerability. | The private reporting link works only after the repository is published and the setting is switched on. |
 | SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | The machine-readable contact file a deployed site would serve. | Not served anywhere. The application is not deployed. |
 | SA-OPERATIONS | `secure-app/docs/operations.md` | design | What is logged, what to watch, how to take the service down, and what to do when a vulnerability is reported. | Written, not set up. No alert exists and no log has been produced by a live service. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -391,7 +392,7 @@ To become period evidence: Publish, switch on private reporting, and keep the re
 
 ### CTL-16: Confidential data is identified
 
-Every storage resource must carry a data classification tag, and each system documents which of its data is confidential.
+Buckets, IAM roles and IAM policies in cloud-baseline must carry a data classification tag, and secure-app's threat model documents which of its data is confidential.
 
 Supports part of: C1.1.
 
@@ -413,7 +414,7 @@ To become period evidence: Apply it, then report on tags from the live account o
 
 ### CTL-17: Confidential data is disposed of
 
-A secret is deleted when it is read or when it expires, and old object versions and logs expire by lifecycle rule.
+A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. If a delete fails, the ciphertext stays until a sweep removes it, and the claim stops any second read.
 
 Supports part of: C1.2.
 
@@ -421,10 +422,10 @@ Strongest evidence for this control: a verification check ran once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| SA-STORE | `secure-app/src/server/store.js` | design | One-time read. A secret is claimed and deleted when read, and refused after it expires. | The one-winner guarantee under simultaneous readers was not tested on the hosted store. |
-| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | A scheduled function that deletes expired secrets every hour. | Scheduled functions run only on a published deploy. It has never run on a schedule. |
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-STORE | `secure-app/src/server/store.js` | design | One-time read. A reveal checks the verifier, claims the secret and attempts to delete it; an expired secret is refused. If the delete fails, the claim still stops any second read. | The one-winner guarantee under simultaneous readers was not tested on the hosted store. |
+| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | A scheduled function, written to run every hour, that deletes expired secrets and old claim markers in batches. | Scheduled functions run only on a published deploy. It has never run on a schedule. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -436,7 +437,7 @@ To become period evidence: Deploy, then keep the sweep function's log for the pe
 
 ### CTL-18: Stored objects can be recovered
 
-Object versions are kept and a bucket cannot be force-destroyed, so an accidental delete or overwrite can be undone.
+Object versions are kept and both buckets set force_destroy = false in Terraform, so an accidental delete or overwrite can be undone while the old version is retained (90 days by default in the data bucket).
 
 Supports part of: A1.2.
 
@@ -446,7 +447,7 @@ Note: Versioning in the same bucket is not a backup. Cross-region replication is
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
 | CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | Terraform tests that assert each security property of the module against a mocked provider. | - |
 | CB-RESULTS | `cloud-baseline/reports/results.json` | check-run here (control-run of CTL-03) | One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check. | Offline, against a plan and a mocked provider. Nothing was applied. |
 
@@ -470,9 +471,9 @@ Note: The findings went to the agents building the other repositories, and the c
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | The deficiencies the modelling found, ranked by severity, each with the repository it went to, a suggested change, and its status at the pinned commit (resolved, partly resolved or open) with the file that shows it. | The findings went to the agents building the other repositories, not to a manager. "Resolved" means read at the pin, not tested. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | The deficiencies the modelling found, ranked by severity, each with the repository it concerns, a suggested change, and its status at the pinned commit (resolved, partly resolved or open) with the file that shows it. | Most findings went to the agents building the other repositories, not to a manager; F-SA-5 and F-CB-6 have not been sent. "Resolved" means read at the pin, not tested. |
 | TM-CHECKS | `threat-models/tm/checks.py` | design | The validator rules. Among them, a finding marked resolved or partly resolved must cite evidence at the pinned commit, and every resolution needs a note saying what the commit shows. | - |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 247 of 247 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 249 of 249 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
 
 What an auditor would still need:
 
@@ -485,7 +486,7 @@ To become period evidence: Track findings in an issue tracker with dates, owners
 
 ### CTL-20: Changes to the gate need code-owner review
 
-In secure-pipeline every path the gate reads has a code owner, and a second ruleset requires code-owner review before a change to the default branch. The admin role may bypass that review only through a pull request, so the required checks still apply. The policy stage fails if a gate path has no owner or the review requirement is switched off.
+In secure-pipeline every path on the gate's own path list (the workflow, gate/, security/, scripts/, the requirements files, the fixture and tests/) has a code owner, and a second committed ruleset, not applied, requires code-owner review before a change to the default branch. app/, the Dockerfile and the docs are not on that list. The admin role may bypass that review only through a pull request, so the required checks still apply. The policy stage fails if a gate path has no owner or the review requirement is switched off.
 
 Supports part of: CC8.1.
 
@@ -493,7 +494,7 @@ Strongest evidence for this control: a verification check ran once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | Names the code owner of every path the gate reads, from the workflow and the policy to the scanner pins and the tests. | There is one maintainer. GitHub does not let an author approve their own pull request, so the owner bypasses code-owner review on gate changes (CTL-20) instead of reviewing them. |
+| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | Names the code owner of every path on the gate's own path list, from the workflow and the policy to the scanner pins and the tests. app/, the Dockerfile and the docs are not on it. | There is one maintainer. GitHub does not let an author approve their own pull request, so the owner bypasses code-owner review on gate changes (CTL-20) instead of reviewing them. |
 | SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | A second ruleset that requires code-owner review on the default branch. The admin role may bypass it only through a pull request, so the no-bypass checks in the main ruleset still apply. | Committed, not applied. With one maintainer, the bypass is used on every gate change. |
 | SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions. | Local run on one day. The image stage is marked NOT RUN. |
 
@@ -507,7 +508,7 @@ To become period evidence: Add a second maintainer, apply both rulesets, and kee
 
 ### CTL-21: Bucket configuration can be locked to named admin roles
 
-When admin_role_arns is set, the bucket policies deny every bucket configuration change and every permanent deletion of object versions or logs to every identity except the named roles. The list of denied actions is kept with a reason for each. The lock is off by default, and the scanned example does not set it.
+When admin_role_arns is set, the bucket policies deny the bucket configuration actions listed in admin_lock_actions.json, and requests that permanently delete object versions or delete logs, to every identity except the named roles. The file gives a reason for each action it denies or leaves alone, and lifecycle expiry still removes versions and logs on schedule. The lock is off by default, and the scanned example does not set it.
 
 Supports part of: CC6.1, CC6.3.
 
@@ -519,7 +520,7 @@ Note: Off by default, so a default deployment has none of this. The terraform te
 |---|---|---|---|---|
 | CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | The bucket configuration actions the optional admin lock denies to every identity but the named admin roles, each with a reason, classified against AWS's S3 service reference. | Never evaluated by AWS. A wrong admin list locks everyone out. |
 | CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | The module's inputs. admin_role_arns turns the admin lock on, accepts only specific role ARNs, and is empty by default. | - |
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules. | Never applied to a cloud account. |
 | CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | Terraform tests that assert each security property of the module against a mocked provider. | - |
 | CB-RESULTS | `cloud-baseline/reports/results.json` | check-run here (control-run of CTL-03) | One offline run of the whole gate. The secure example passed and the insecure example failed with every expected check. | Offline, against a plan and a mocked provider. Nothing was applied. |
 
@@ -533,7 +534,7 @@ To become period evidence: Apply it with the lock on, record the live bucket pol
 
 ### CTL-22: Only the holder of a link can use up a secret
 
-Revealing a secret needs a verifier derived from the key in the link. The server stores only the verifier's SHA-256, compares it in constant time before it claims anything, and answers a wrong verifier exactly like an unknown id, so knowing the id alone cannot burn or read a secret.
+Revealing a secret needs a verifier derived from the key in the link. The server stores only the verifier's SHA-256, compares it in constant time before it claims anything, and answers a wrong verifier exactly like an unknown id, so knowing the id without the verifier cannot burn or read a secret.
 
 Supports part of: CC6.1.
 
@@ -541,9 +542,9 @@ Strongest evidence for this control: a verification check ran once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | Encryption in the browser with a new key per secret, so the server stores ciphertext only. | - |
+| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | Encryption of each secret's content in the browser with a new key per secret. The key stays in the link fragment. | - |
 | SA-HANDLERS | `secure-app/src/server/handlers.js` | design | The reveal handler. It compares the SHA-256 of the presented verifier with the stored one in constant time before it claims a secret, and answers a wrong verifier exactly like an unknown id. | - |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
 
@@ -559,50 +560,50 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 
 | Evidence | File | Type | Commit | SHA-256 (first 16) | How it is regenerated |
 |---|---|---|---|---|---|
-| CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | `5dc445dfe9` | `0773632f17b13e52` | Hand-written. main.tf reads its denied list from this file. |
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | `5dc445dfe9` | `f58c08f52a7469b5` | Hand-written Terraform. |
-| CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | `5dc445dfe9` | `2fc6c70d2ee83aaf` | Hand-written. |
-| CB-IAM | `cloud-baseline/modules/secure-bucket/iam.tf` | design | `5dc445dfe9` | `bb71ea67208f7a71` | Hand-written Terraform. |
-| CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | `5dc445dfe9` | `af80db2176ce8c55` | Hand-written. |
-| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | `5dc445dfe9` | `ef440ecff2ff1043` | Hand-written. |
-| CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | `5dc445dfe9` | `0e70caa431b10746` | python demo.py |
-| CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | `5dc445dfe9` | `b1a41d0855c91aea` | Hand-written. |
-| CB-TAG-RULE | `cloud-baseline/policy/checkov/CB_2_required_tags.yaml` | design | `5dc445dfe9` | `8fb13626bbe8c240` | Hand-written. |
-| CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `5dc445dfe9` | `e71d10c99f16ebe7` | Hand-written. Run by `python demo.py`. |
-| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `5dc445dfe9` | `eed399fa918b8a7a` | Hand-written. |
-| CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `5dc445dfe9` | `633e8f260ede49b9` | Hand-written Terraform. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `3d15ec495d` | `25420133d9e84455` | node demo.mjs |
-| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `3d15ec495d` | `7bbd75b694e947c3` | Hand-written. |
-| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `3d15ec495d` | `825f8f17ef735240` | Hand-written. |
-| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `3d15ec495d` | `5715797f3749d871` | Hand-written. |
-| SA-HEADERS | `secure-app/public/_headers` | design | `3d15ec495d` | `bc3cf104c7448c84` | Hand-written. |
-| SA-LOG | `secure-app/src/server/log.js` | design | `3d15ec495d` | `47533a6444ca10da` | Hand-written. |
-| SA-NETLIFY | `secure-app/netlify.toml` | design | `3d15ec495d` | `fc37fbd82feb5a84` | Hand-written. |
-| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `3d15ec495d` | `952183fb39289cc3` | Hand-written. |
-| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `3d15ec495d` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
-| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `3d15ec495d` | `a8ca954115c1605c` | Hand-written. |
-| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `3d15ec495d` | `b7f96e87a926c7a8` | Hand-written. |
-| SA-STORE | `secure-app/src/server/store.js` | design | `3d15ec495d` | `0c205bda053c615d` | Hand-written. |
-| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `3d15ec495d` | `f61f89fb3f924d67` | Hand-written. |
-| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `3d15ec495d` | `1f435eab89421bfd` | Hand-written. |
-| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `3d15ec495d` | `1ad69e672a023109` | Hand-written. |
-| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `dfdd97b784` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
-| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `dfdd97b784` | `15c25741038dadc1` | python -m gate control |
-| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `dfdd97b784` | `e9cc71d87700702f` | Hand-written. |
-| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `dfdd97b784` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
-| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `dfdd97b784` | `2a8155854b271db9` | python demo.py |
-| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `dfdd97b784` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
-| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `dfdd97b784` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
-| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `dfdd97b784` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
-| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `dfdd97b784` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
-| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `dfdd97b784` | `1227a5a7fa0a86d2` | Hand-written. Linted by `python -m gate run --stage workflow`. |
-| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `dfdd97b784` | `c0525281cde95da9` | Hand-written. Runs in the `workflow` stage. |
-| TM-CHECKS | `threat-models/tm/checks.py` | design | `545789cd10` | `1d38fac0b7399a53` | Hand-written. |
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `545789cd10` | `4d2d7f57a317d2a0` | python demo.py |
-| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `545789cd10` | `5e4640659e0aa59a` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `545789cd10` | `b4a90af15e20fa15` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `545789cd10` | `615db7e3d76ca704` | Hand-written. Validated by `python demo.py`. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `545789cd10` | `f09b4f631d879fac` | python demo.py |
+| CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | `9ec2c931f0` | `0773632f17b13e52` | Hand-written. main.tf reads its denied list from this file. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | `9ec2c931f0` | `f58c08f52a7469b5` | Hand-written Terraform. |
+| CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | `9ec2c931f0` | `2fc6c70d2ee83aaf` | Hand-written. |
+| CB-IAM | `cloud-baseline/modules/secure-bucket/iam.tf` | design | `9ec2c931f0` | `bb71ea67208f7a71` | Hand-written Terraform. |
+| CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | `9ec2c931f0` | `af80db2176ce8c55` | Hand-written. |
+| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | `9ec2c931f0` | `ef440ecff2ff1043` | Hand-written. |
+| CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | `9ec2c931f0` | `0e70caa431b10746` | python demo.py |
+| CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | `9ec2c931f0` | `b1a41d0855c91aea` | Hand-written. |
+| CB-TAG-RULE | `cloud-baseline/policy/checkov/CB_2_required_tags.yaml` | design | `9ec2c931f0` | `8fb13626bbe8c240` | Hand-written. |
+| CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `9ec2c931f0` | `de00af459790fd24` | Hand-written. Run by `python demo.py`. |
+| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `9ec2c931f0` | `e65ef637b56453c6` | Hand-written. |
+| CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `9ec2c931f0` | `633e8f260ede49b9` | Hand-written Terraform. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `e21e1fff5c` | `b834f91893dcdce6` | node demo.mjs |
+| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `e21e1fff5c` | `5040cff280958192` | Hand-written. |
+| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `e21e1fff5c` | `825f8f17ef735240` | Hand-written. |
+| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `e21e1fff5c` | `5715797f3749d871` | Hand-written. |
+| SA-HEADERS | `secure-app/public/_headers` | design | `e21e1fff5c` | `bc3cf104c7448c84` | Hand-written. |
+| SA-LOG | `secure-app/src/server/log.js` | design | `e21e1fff5c` | `47533a6444ca10da` | Hand-written. |
+| SA-NETLIFY | `secure-app/netlify.toml` | design | `e21e1fff5c` | `fc37fbd82feb5a84` | Hand-written. |
+| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `e21e1fff5c` | `b26729aa8acf6597` | Hand-written. |
+| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `e21e1fff5c` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
+| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `e21e1fff5c` | `a8ca954115c1605c` | Hand-written. |
+| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `e21e1fff5c` | `b7f96e87a926c7a8` | Hand-written. |
+| SA-STORE | `secure-app/src/server/store.js` | design | `e21e1fff5c` | `e1a7540b95b645cf` | Hand-written. |
+| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `e21e1fff5c` | `f61f89fb3f924d67` | Hand-written. |
+| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `e21e1fff5c` | `30b26b8d91f68956` | Hand-written. |
+| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `e21e1fff5c` | `1ad69e672a023109` | Hand-written. |
+| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `c5a277bfe4` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
+| SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `c5a277bfe4` | `1b6a9b62e545c234` | python -m gate control |
+| SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `c5a277bfe4` | `e9cc71d87700702f` | Hand-written. |
+| SP-EXCEPTIONS | `secure-pipeline/security/exceptions.toml` | design | `c5a277bfe4` | `8d91a6722273ba29` | Hand-written. Validated by `python -m gate run --stage policy`. |
+| SP-GATE-RUN | `secure-pipeline/reports/gate.json` | control-run | `c5a277bfe4` | `2830abbbb14d1870` | python demo.py |
+| SP-POLICY | `secure-pipeline/security/policy.toml` | design | `c5a277bfe4` | `567e69f86d8aae92` | Hand-written. Loaded and validated on every gate run. |
+| SP-RULESET | `secure-pipeline/.github/rulesets/main.json` | design | `c5a277bfe4` | `08e2fb5690a772f5` | Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`. |
+| SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | `c5a277bfe4` | `f30ac3bc73a4d762` | Hand-written. Checked by `python -m gate run --stage policy`. |
+| SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `c5a277bfe4` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
+| SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `c5a277bfe4` | `c2416585d3c4b831` | Hand-written. Linted by `python -m gate run --stage workflow`. |
+| SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `c5a277bfe4` | `02e68be7372c4c57` | Hand-written. Runs in the `workflow` stage. |
+| TM-CHECKS | `threat-models/tm/checks.py` | design | `dc5a2c4400` | `1d38fac0b7399a53` | Hand-written. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `dc5a2c4400` | `e763d20602e72bac` | python demo.py |
+| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `dc5a2c4400` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `dc5a2c4400` | `129a46809f91526f` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `dc5a2c4400` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `dc5a2c4400` | `d0378ddbcd9d5dc1` | python demo.py |
 | VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `d396e2774c` | `802f84c363d52d27` | python scripts/check_fix_branches.py |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `d396e2774c` | `7d666f447a66d7a3` | python demo.py |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `d396e2774c` | `d300ab5a9c2c1d68` | Hand-written. |

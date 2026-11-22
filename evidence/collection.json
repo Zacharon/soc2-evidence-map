@@ -1,30 +1,30 @@
 {
-  "collected_on": "2026-11-21",
+  "collected_on": "2026-11-22",
   "note": "Written by `python demo.py --collect`. Only `collected_on` changes when nothing else has.",
   "sources": {
     "cloud-baseline": {
-      "pinned_commit": "5dc445dfe959894f38257abc94ca911975d09be8",
+      "pinned_commit": "9ec2c931f00ca328c376a7f79268e3484ee41357",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 12,
       "hashed_only": "Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds."
     },
     "secure-app": {
-      "pinned_commit": "3d15ec495d4280bff8954f1637103e4ef446af73",
+      "pinned_commit": "e21e1fff5c1ec09eadbe8c52b17fa0de3fd1531b",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 15,
       "hashed_only": "The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed."
     },
     "secure-pipeline": {
-      "pinned_commit": "dfdd97b784303839d891ce23ab2e579155798a26",
+      "pinned_commit": "c5a277bfe47fd1772f1d44f23a87fa96ebad8f76",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 11,
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "545789cd1006383c345de52c4f1cffd07344f5df",
+      "pinned_commit": "dc5a2c4400001a2e726d3dcabcef78d84e6ac651",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,

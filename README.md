@@ -138,13 +138,13 @@ Evidence by repository:
 
 | Repository | Pinned commit | Design | Check-run | Control-run | Operating |
 |---|---|---|---|---|---|
-| `secure-pipeline` | `dfdd97b784` | 9 | 1 | 1 | 0 |
-| `cloud-baseline` | `5dc445dfe9` | 11 | 0 | 1 | 0 |
+| `secure-pipeline` | `c5a277bfe4` | 9 | 1 | 1 | 0 |
+| `cloud-baseline` | `9ec2c931f0` | 11 | 0 | 1 | 0 |
 | `vuln-fix-log` | `d396e2774c` | 2 | 3 | 0 | 0 |
-| `secure-app` | `3d15ec495d` | 14 | 1 | 0 | 0 |
-| `threat-models` | `545789cd10` | 5 | 1 | 0 | 0 |
+| `secure-app` | `e21e1fff5c` | 14 | 1 | 0 | 0 |
+| `threat-models` | `dc5a2c4400` | 5 | 1 | 0 | 0 |
 
-Evidence was last collected on 2026-11-21. 5 of 5 cheap re-run commands passed in that collection.
+Evidence was last collected on 2026-11-22. 5 of 5 cheap re-run commands passed in that collection.
 <!-- END GENERATED: summary -->
 
 Evidence comes in four types, and the map says which each item is:
@@ -170,9 +170,11 @@ pushed and the gates have run for some months.
 
 One control, as it appears in the matrix:
 
-> **CTL-01: Merge gate.** In three of the repositories, a change reaches the
-> default branch only through a pull request whose required checks have
-> passed, with no bypass. Supports part of CC8.1. Evidence: three branch
+> **CTL-01: Merge gate.** In three of the repositories, a committed branch
+> ruleset is written so that a change reaches the default branch only through
+> a pull request whose required checks have passed, with no bypass. The
+> rulesets are not applied, so today nothing is enforced. Supports part of
+> CC8.1. Evidence: three branch
 > rulesets (design, committed but not applied), the workflow (design, never
 > run on GitHub), one local gate run and one local negative-control run (each
 > a check-run for this control, since no merge was ever gated). An auditor

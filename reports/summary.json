@@ -202,11 +202,11 @@
   },
   "out_of_reach_items": 8,
   "sources": {
-    "secure-pipeline": "dfdd97b784303839d891ce23ab2e579155798a26",
-    "cloud-baseline": "5dc445dfe959894f38257abc94ca911975d09be8",
+    "secure-pipeline": "c5a277bfe47fd1772f1d44f23a87fa96ebad8f76",
+    "cloud-baseline": "9ec2c931f00ca328c376a7f79268e3484ee41357",
     "vuln-fix-log": "d396e2774c1c2b32e50eeff1bf67f370f8e54a67",
-    "secure-app": "3d15ec495d4280bff8954f1637103e4ef446af73",
-    "threat-models": "545789cd1006383c345de52c4f1cffd07344f5df"
+    "secure-app": "e21e1fff5c1ec09eadbe8c52b17fa0de3fd1531b",
+    "threat-models": "dc5a2c4400001a2e726d3dcabcef78d84e6ac651"
   },
   "pending_sources": [],
   "manifest_entries": 49,

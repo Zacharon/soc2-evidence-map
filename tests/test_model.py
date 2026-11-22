@@ -170,20 +170,41 @@ def test_unsafe_paths_are_refused(path):
     assert not safe_relative_path(path)
 
 
-def test_every_count_in_a_shows_line_is_checked_against_the_evidence(real):
-    """A count such as "247 of 247" in a `shows` line must be an expectation.
+# A count such as "247 of 247 evidence pointers resolved" in an evidence item's
+# `shows` line must be read from the file, not typed: the total must be the
+# item's expectation on a `/total` pointer, and the found number its expectation
+# on a pointer that counts successes. Before the 2026-11-20 review TM-VALIDATION
+# said 246 of 246 while the pinned report said 247. A first version of this test
+# accepted any integer expectation, so "0 of 247" passed on the `failed` and
+# `skipped` zeros; the negative control below is that case.
+SUCCESS_FIELDS = ("resolved", "passed", "matched", "rejected", "ready", "caught")
+COUNT = r"\b(\d+) of (\d+)\b"
 
-    The collector checks `equals` expectations against the hashed file at its
-    pinned commit, so a count held there cannot go stale silently. Before this
-    test, TM-VALIDATION said "246 of 246 evidence pointers resolved" while the
-    pinned report said 247.
-    """
+
+def unbacked_counts(evidence):
     import re
 
-    stale = []
-    for item_id, item in real.evidence.items():
-        held = {e["equals"] for e in item.get("expect") or [] if "pointer" in e and isinstance(e.get("equals"), int)}
-        for found, total in re.findall(r"\b(\d+) of (\d+)\b", str(item.get("shows", ""))):
-            if not {int(found), int(total)} <= held:
-                stale.append(f"{item_id}: '{found} of {total}' is not an expectation (held: {sorted(held)})")
-    assert stale == []
+    problems = []
+    for item_id, item in evidence.items():
+        numeric = [
+            e
+            for e in item.get("expect") or []
+            if "pointer" in e and isinstance(e.get("equals"), int) and not isinstance(e.get("equals"), bool)
+        ]
+        totals = {e["equals"] for e in numeric if e["pointer"].rsplit("/", 1)[-1] == "total"}
+        found_counts = {e["equals"] for e in numeric if e["pointer"].rsplit("/", 1)[-1] in SUCCESS_FIELDS}
+        for found, total in re.findall(COUNT, str(item.get("shows", ""))):
+            if int(total) not in totals or int(found) not in found_counts:
+                problems.append(f"{item_id}: '{found} of {total}' is not read from a total and a success count")
+    return problems
+
+
+def test_every_count_in_a_shows_line_is_checked_against_the_evidence(real):
+    assert unbacked_counts(real.evidence) == []
+
+
+@pytest.mark.parametrize("shows", ["0 of 247 evidence pointers resolved", "246 of 246 evidence pointers resolved", "247 of 248 evidence pointers resolved"])
+def test_negative_control_a_count_the_file_does_not_hold_is_caught(real, shows):
+    item = copy.deepcopy(real.evidence["TM-VALIDATION"])
+    item["shows"] = f"One run of the validator. Verdict pass, {shows}."
+    assert unbacked_counts({"TM-VALIDATION": item})

@@ -80,7 +80,7 @@ evidence:
     repo: secure-pipeline
     path: .github/workflows/security-gate.yml
     type: design
-    shows: Workflow with one job per scanner stage, a negative-control job, a weekly schedule and a read-only token.
+    shows: Workflow with one job per scanner stage, a negative-control job, a weekly schedule, and a read-only token except for security-events write on the two jobs that upload SARIF.
     caveat: Never run on GitHub.
     regenerate: Hand-written. Linted by `python -m gate run --stage workflow`.
     expect:
@@ -114,7 +114,7 @@ evidence:
     repo: secure-pipeline
     path: security/tools.toml
     type: design
-    shows: Scanner binaries pinned by version and SHA-256. The installer refuses a download whose hash differs.
+    shows: Scanner binaries pinned by version and SHA-256. The installer, scripts/install_scanners.py, which is not hashed here, refuses a download whose hash differs.
     regenerate: Hand-written. Read by `python scripts/install_scanners.py`.
     expect:
       - {contains: sha256}
@@ -133,7 +133,7 @@ evidence:
     repo: secure-pipeline
     path: .github/CODEOWNERS
     type: design
-    shows: Names the code owner of every path the gate reads, from the workflow and the policy to the scanner pins and the tests.
+    shows: Names the code owner of every path on the gate's own path list, from the workflow and the policy to the scanner pins and the tests. app/, the Dockerfile and the docs are not on it.
     caveat: There is one maintainer. GitHub does not let an author approve their own pull request, so the owner bypasses code-owner review on gate changes (CTL-20) instead of reviewing them.
     regenerate: Hand-written. The policy stage fails if a gate path has no owner.
     expect:
@@ -188,7 +188,7 @@ evidence:
     repo: cloud-baseline
     path: modules/secure-bucket/main.tf
     type: design
-    shows: The bucket module. Public access block, ACLs disabled, deny-only bucket policy with a TLS condition, default encryption, versioning, access logging to a second bucket, lifecycle rules.
+    shows: The bucket module. Public access block, ACLs disabled, a deny-only policy on the data bucket, a log-bucket policy whose only Allow is S3 log delivery, TLS denies on both (the log bucket's exempt AWS service principals), default encryption, versioning, access logging to a second bucket, lifecycle rules.
     caveat: Never applied to a cloud account.
     regenerate: Hand-written Terraform.
     expect:
@@ -226,7 +226,7 @@ evidence:
     repo: cloud-baseline
     path: .checkov.yaml
     type: design
-    shows: The one scanner configuration used locally and in CI. It loads the custom rules and holds no global skip list.
+    shows: The one scanner configuration, used by demo.py locally and written to be used in CI. It loads the custom rules and holds no global skip list.
     regenerate: Hand-written.
     expect:
       - {contains: 'external-checks-dir:'}
@@ -235,7 +235,7 @@ evidence:
     repo: cloud-baseline
     path: policy/checkov/cb_4_tls_only_bucket_policy.py
     type: design
-    shows: A custom policy rule that requires every bucket policy to deny requests made without TLS.
+    shows: A custom policy rule that requires every bucket policy to deny plain-HTTP requests (aws:SecureTransport false), allowing only the AWS service-principal exemption. It does not check the TLS 1.2 deny.
     regenerate: Hand-written.
     expect:
       - {contains: 'id="CKV_CB_4"'}
@@ -347,7 +347,7 @@ evidence:
     path: reports/fix-branches.json
     type: check-run
     why_type: A script inspected the local fix branches. The fixes were never reviewed or merged, so the change process itself did not run.
-    shows: One check that each fix is on its own branch, that every commit on it changes only that fix's files, and that the branch fixes exactly its own flaw.
+    shows: One check that each fix is on its own branch, that every commit on it changes only that fix's files or only the one shared PR-text test (which must match main), and that the branch fixes exactly its own flaw.
     caveat: Local branches. Nothing has been pushed.
     regenerate: python scripts/check_fix_branches.py
     expect:
@@ -430,7 +430,7 @@ evidence:
     repo: secure-app
     path: public/js/crypto.js
     type: design
-    shows: Encryption in the browser with a new key per secret, so the server stores ciphertext only.
+    shows: Encryption of each secret's content in the browser with a new key per secret. The key stays in the link fragment.
     regenerate: Hand-written.
     expect:
       - {contains: 'name: "AES-GCM"'}
@@ -440,7 +440,7 @@ evidence:
     repo: secure-app
     path: src/server/store.js
     type: design
-    shows: One-time read. A secret is claimed and deleted when read, and refused after it expires.
+    shows: One-time read. A reveal checks the verifier, claims the secret and attempts to delete it; an expired secret is refused. If the delete fails, the claim still stops any second read.
     caveat: The one-winner guarantee under simultaneous readers was not tested on the hosted store.
     regenerate: Hand-written.
     expect:
@@ -450,7 +450,7 @@ evidence:
     repo: secure-app
     path: netlify/functions/sweep.mjs
     type: design
-    shows: A scheduled function that deletes expired secrets every hour.
+    shows: A scheduled function, written to run every hour, that deletes expired secrets and old claim markers in batches.
     caveat: Scheduled functions run only on a published deploy. It has never run on a schedule.
     regenerate: Hand-written.
     expect:
@@ -506,7 +506,7 @@ evidence:
     path: reports/security-checks.json
     type: check-run
     why_type: Checks ran in-process against the application's files, an in-memory store and a local stand-in for the host. Nothing was built or served by the host, so no release, header, rate limit, sweep or disclosure route actually ran.
-    shows: One local run of twenty-two security checks and the test suite, each check with a fixture it must reject.
+    shows: One local run of twenty-two security checks and the test suite. Each check has a control beside it, either a weaker fixture that must be caught or a valid request that must still succeed.
     caveat: In-process, against an in-memory store and a local stand-in for the host.
     regenerate: node demo.mjs
     expect:
@@ -550,8 +550,8 @@ evidence:
     repo: threat-models
     path: FINDINGS.md
     type: design
-    shows: The deficiencies the modelling found, ranked by severity, each with the repository it went to, a suggested change, and its status at the pinned commit (resolved, partly resolved or open) with the file that shows it.
-    caveat: The findings went to the agents building the other repositories, not to a manager. "Resolved" means read at the pin, not tested.
+    shows: The deficiencies the modelling found, ranked by severity, each with the repository it concerns, a suggested change, and its status at the pinned commit (resolved, partly resolved or open) with the file that shows it.
+    caveat: Most findings went to the agents building the other repositories, not to a manager; F-SA-5 and F-CB-6 have not been sent. "Resolved" means read at the pin, not tested.
     regenerate: python demo.py
     expect:
       - {contains: '| 1 | [F-SP-1](#f-sp-1) | High |'}
@@ -570,24 +570,21 @@ evidence:
     path: reports/validation.json
     type: check-run
     why_type: The validator ran once on the three models with the modelled repositories on disk at their pinned commits. It checked that the documents are consistent and every pointer resolves. That is a check of the risk analysis documents, not the risk assessment process running.
-    shows: One run of the validator. Verdict pass, 247 of 247 evidence pointers resolved, and every negative-control fixture rejected for its stated reason.
+    shows: One run of the validator. Verdict pass, 249 of 249 evidence pointers resolved, and every negative-control fixture rejected for its stated reason.
     caveat: A resolved pointer shows a file contains a string, not that the control works.
     regenerate: python demo.py
     expect:
       - {pointer: /verdict, equals: pass}
       - {pointer: /evidence/failed, equals: 0}
       - {pointer: /evidence/skipped, equals: 0}
-      - {pointer: /evidence/total, equals: 247}
-      - {pointer: /evidence/resolved, equals: 247}
+      - {pointer: /evidence/total, equals: 249}
+      - {pointer: /evidence/resolved, equals: 249}
 
 controls:
   - id: CTL-01
     title: Merge gate
     statement: >-
-      In secure-pipeline, cloud-baseline and secure-app, a change reaches the
-      default branch only through a pull request whose required checks have
-      passed. Force pushes and branch deletion are blocked, and no actor may
-      bypass the ruleset.
+      In secure-pipeline, cloud-baseline and secure-app, a committed branch ruleset is written so that a change reaches the default branch only through a pull request whose required checks have passed, with force pushes and branch deletion blocked and no bypass actor. The rulesets are not applied, so today nothing is enforced.
     criteria: [CC8.1]
     evidence: [SP-RULESET, CB-RULESET, SA-RULESET, SP-WORKFLOW, SP-GATE-RUN, SP-CONTROL-RUN]
     auditor_still_needs:
@@ -599,7 +596,7 @@ controls:
 
   - id: CTL-02
     title: Release gate
-    statement: A deploy is built only if the tests and security checks pass, and the deploy script refuses to run without its preconditions.
+    statement: secure-app's host build command is the test and security check run, so a failing check would stop a build there, and its deploy script refuses to deploy without its preconditions. No build or deploy has run on the host.
     criteria: [CC8.1]
     evidence: [SA-NETLIFY, SA-DEPLOY, SA-CHECKS]
     auditor_still_needs:
@@ -610,7 +607,7 @@ controls:
 
   - id: CTL-03
     title: Infrastructure policy gate
-    statement: Infrastructure code is checked against written policy rules before it could be applied, and a suppressed rule needs a written reason on the resource it applies to.
+    statement: Infrastructure code is checked offline against written policy rules, and a suppressed rule needs a written reason on the resource it applies to. The check has run locally; nothing has been applied, and the workflow written to run it on GitHub has not run.
     criteria: [CC8.1, CC7.1]
     evidence: [CB-POLICY-CONFIG, CB-TLS-RULE, CB-EXPECTED, CB-RESULTS]
     auditor_still_needs:
@@ -623,8 +620,7 @@ controls:
   - id: CTL-04
     title: Vulnerability scanning with a failing threshold
     statement: >-
-      Dependencies, the Dockerfile, Python source, secrets and workflows are
-      scanned on every pull request, every push to main and once a week. At the
+      The workflow is written to scan dependencies, the Dockerfile, Python source, secrets and workflows on every pull request, every push to main and once a week; it has not run on GitHub, and one local run is the evidence. At the
       pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every
       stage with a severity scale, whatever the scanner's confidence and whether
       or not a fix is published. Bandit findings also fail at MEDIUM, but only
@@ -668,7 +664,7 @@ controls:
 
   - id: CTL-07
     title: Secrets stay out of source
-    statement: The working tree and the git history are scanned for secrets on every change, and a finding fails the build.
+    statement: The gate scans the working tree and the git history for secrets, the workflow is written to run it on every change, and a finding fails the build. The scan has run locally, not on GitHub.
     criteria: [CC6.1]
     evidence: [SP-GATE-RUN, SP-CONTROL-RUN, VF-SCANNERS]
     auditor_still_needs:
@@ -681,8 +677,7 @@ controls:
     title: Pinned pipeline supply chain
     statement: >-
       Third-party actions are pinned to commit ids, scanner binaries are
-      verified by checksum before use, and the workflow token is read-only. In
-      secure-pipeline an allowlist also rejects any workflow trigger, job, step,
+      verified by checksum before use, and the workflow token is read-only except for security-events write on the jobs that upload SARIF. In secure-pipeline an allowlist also rejects any workflow trigger, job, step,
       command, action, action input or environment variable it does not name.
     criteria: [CC6.8]
     evidence: [SP-TOOLS, SP-WORKFLOW, SP-WORKFLOW-GUARD, SP-CONTROL-RUN, CB-INSTALL, SA-CHECKS]
@@ -695,7 +690,7 @@ controls:
 
   - id: CTL-09
     title: Storage is private by default
-    statement: As the module configures them, the buckets are not public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing. An identity in the account with broad S3 rights can still change those settings unless the optional admin lock (CTL-21) is on, and it is off by default.
+    statement: As the module configures them, the buckets are not public. Public access is blocked in all four ways and ACLs are disabled. The data bucket's policy is deny-only; the log bucket's policy allows only S3 log delivery. An identity in the account with broad S3 rights can still change those settings unless the optional admin lock (CTL-21) is on, and it is off by default.
     criteria: [CC6.1, CC6.6]
     evidence: [CB-BUCKET, CB-TESTS, CB-RESULTS]
     auditor_still_needs:
@@ -706,7 +701,7 @@ controls:
 
   - id: CTL-10
     title: Least-privilege read access
-    statement: Read access to stored data is granted through one role that only named principals may assume, with list and get on one bucket.
+    statement: The module provisions a scoped reader role that only named principals may assume, with list and get on one bucket. It is not the only route to the data, because an identity in the same account with a broad S3 grant in its own IAM policy can also read the bucket (threat-models F-CB-2).
     criteria: [CC6.3, CC6.1]
     evidence: [CB-IAM, CB-TESTS, CB-RESULTS]
     auditor_still_needs:
@@ -717,9 +712,9 @@ controls:
 
   - id: CTL-11
     title: Encryption at rest and in transit
-    statement: Stored data is encrypted by default, requests without TLS are denied, and the secret application encrypts in the browser so its server holds ciphertext only.
+    statement: Stored data is encrypted by default (SSE-S3, or SSE-KMS when a key is given). Requests over plain HTTP or TLS below 1.2 are denied, except that the log bucket's denies exempt AWS service principals so log delivery works. The secret application encrypts each secret's content in the browser, so its server holds the ciphertext with its IV, lifetime and verifier hash, never the key or the plaintext.
     criteria: [CC6.1, CC6.7]
-    evidence: [CB-BUCKET, CB-TLS-RULE, CB-RESULTS, SA-CRYPTO, SA-HEADERS, SA-CHECKS]
+    evidence: [CB-BUCKET, CB-TLS-RULE, CB-RESULTS, SA-CRYPTO, SA-HEADERS, SA-CHECKS, SA-STORE]
     auditor_still_needs:
       - Encryption settings as read from the live account. No policy check enforces encryption at rest, only a terraform test asserts it.
       - Key management, including who can use a key, rotation and what happens on compromise.
@@ -728,7 +723,7 @@ controls:
 
   - id: CTL-12
     title: Hardened application edge
-    statement: The application accepts one request shape per endpoint, serves a strict content security policy, and declares a per-address rate limit.
+    statement: The application accepts one request shape per endpoint, is configured to serve a strict content security policy, and declares a per-address rate limit. The headers and the limit are in files and have not been observed on the host.
     criteria: [CC6.6]
     evidence: [SA-VALIDATE, SA-HEADERS, SA-CHECKS]
     auditor_still_needs:
@@ -739,7 +734,7 @@ controls:
 
   - id: CTL-13
     title: Logs are produced for later monitoring
-    statement: Access to stored data is logged to a separate bucket, and the application logs security-relevant events without recording secrets.
+    statement: The module configures access logging to a separate bucket, and the application is written to log security-relevant events without recording secrets. No log has been delivered or produced by a running system.
     criteria: [CC7.2]
     evidence: [CB-BUCKET, SA-LOG, SA-OPERATIONS]
     notes: Producing logs is a precondition for this criterion, not the criterion. Nothing here watches the logs.
@@ -768,7 +763,7 @@ controls:
 
   - id: CTL-15
     title: Vulnerability disclosure route
-    statement: Outside parties have a published route to report a vulnerability, and there is a written procedure for handling a report.
+    statement: A route for outside parties to report a vulnerability is prepared (SECURITY.md and security.txt), and there is a written procedure for handling a report. The route works only once the repository is published and private reporting is switched on, and the site is not deployed.
     criteria: [CC2.3]
     evidence: [SA-SECURITY-MD, SA-SECURITY-TXT, SA-OPERATIONS, SA-CHECKS]
     auditor_still_needs:
@@ -779,7 +774,7 @@ controls:
 
   - id: CTL-16
     title: Confidential data is identified
-    statement: Every storage resource must carry a data classification tag, and each system documents which of its data is confidential.
+    statement: Buckets, IAM roles and IAM policies in cloud-baseline must carry a data classification tag, and secure-app's threat model documents which of its data is confidential.
     criteria: [C1.1]
     evidence: [CB-TAG-RULE, CB-RESULTS, SA-THREAT-MODEL]
     auditor_still_needs:
@@ -790,7 +785,7 @@ controls:
 
   - id: CTL-17
     title: Confidential data is disposed of
-    statement: A secret is deleted when it is read or when it expires, and old object versions and logs expire by lifecycle rule.
+    statement: A reveal claims the secret and attempts to delete it, an expired secret is refused at once, and the scheduled sweep deletes expired secrets in batches. Old object versions and logs expire by lifecycle rule. If a delete fails, the ciphertext stays until a sweep removes it, and the claim stops any second read.
     criteria: [C1.2]
     evidence: [SA-STORE, SA-SWEEP, CB-BUCKET, SA-CHECKS]
     auditor_still_needs:
@@ -801,7 +796,7 @@ controls:
 
   - id: CTL-18
     title: Stored objects can be recovered
-    statement: Object versions are kept and a bucket cannot be force-destroyed, so an accidental delete or overwrite can be undone.
+    statement: Object versions are kept and both buckets set force_destroy = false in Terraform, so an accidental delete or overwrite can be undone while the old version is retained (90 days by default in the data bucket).
     criteria: [A1.2]
     evidence: [CB-BUCKET, CB-TESTS, CB-RESULTS]
     notes: Versioning in the same bucket is not a backup. Cross-region replication is suppressed in that repository as out of scope.
@@ -831,9 +826,7 @@ controls:
   - id: CTL-20
     title: Changes to the gate need code-owner review
     statement: >-
-      In secure-pipeline every path the gate reads has a code owner, and a
-      second ruleset requires code-owner review before a change to the default
-      branch. The admin role may bypass that review only through a pull
+      In secure-pipeline every path on the gate's own path list (the workflow, gate/, security/, scripts/, the requirements files, the fixture and tests/) has a code owner, and a second committed ruleset, not applied, requires code-owner review before a change to the default branch. app/, the Dockerfile and the docs are not on that list. The admin role may bypass that review only through a pull
       request, so the required checks still apply. The policy stage fails if a
       gate path has no owner or the review requirement is switched off.
     criteria: [CC8.1]
@@ -847,10 +840,7 @@ controls:
   - id: CTL-21
     title: Bucket configuration can be locked to named admin roles
     statement: >-
-      When admin_role_arns is set, the bucket policies deny every bucket
-      configuration change and every permanent deletion of object versions or
-      logs to every identity except the named roles. The list of denied actions
-      is kept with a reason for each. The lock is off by default, and the
+      When admin_role_arns is set, the bucket policies deny the bucket configuration actions listed in admin_lock_actions.json, and requests that permanently delete object versions or delete logs, to every identity except the named roles. The file gives a reason for each action it denies or leaves alone, and lifecycle expiry still removes versions and logs on schedule. The lock is off by default, and the
       scanned example does not set it.
     criteria: [CC6.1, CC6.3]
     evidence: [CB-ADMIN-LOCK, CB-VARIABLES, CB-BUCKET, CB-TESTS, CB-RESULTS]
@@ -867,7 +857,7 @@ controls:
       Revealing a secret needs a verifier derived from the key in the link. The
       server stores only the verifier's SHA-256, compares it in constant time
       before it claims anything, and answers a wrong verifier exactly like an
-      unknown id, so knowing the id alone cannot burn or read a secret.
+      unknown id, so knowing the id without the verifier cannot burn or read a secret.
     criteria: [CC6.1]
     evidence: [SA-CRYPTO, SA-HANDLERS, SA-CHECKS]
     auditor_still_needs:

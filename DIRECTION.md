@@ -249,6 +249,33 @@ Found by a review pass over all six repositories, 2026-11-20:
     threat-models FINDINGS.md, secure-app model and validation report). All
     49 items match, the five cheap re-runs pass, and the evidence types and
     counts are unchanged.
+23. **The same review found more sentences that said more than their
+    evidence**, and one weakness in my own new test. Statements now say
+    "is written to", "is configured to" or "is prepared" where the evidence
+    is a file or a local run: CTL-01 (rulesets not applied), CTL-02 (no host
+    build has run), CTL-03, CTL-04 and CTL-07 (no GitHub run), CTL-12 and
+    CTL-13 (nothing served or delivered), CTL-15 (the disclosure route works
+    only after publishing). CTL-08 and SP-WORKFLOW now name the
+    security-events write scope on the SARIF jobs. CTL-09, CTL-11, CB-BUCKET
+    and CB-TLS-RULE now tell the two bucket policies apart and state the log
+    bucket's service-principal exemption. CTL-10 no longer implies the reader
+    role is the only route to the data (threat-models F-CB-2). CTL-16, CTL-17,
+    CTL-18, CTL-20, CTL-21, SA-STORE, SA-SWEEP, SA-CHECKS, SA-CRYPTO,
+    VF-BRANCHES and TM-FINDINGS were narrowed to what their files show.
+    CTL-11 now also cites SA-STORE for what the server holds. The count test
+    from item 21 accepted "0 of 247" because it matched any integer
+    expectation, including the `failed` and `skipped` zeros; it now requires
+    the total from a `/total` pointer and the found count from a success
+    field, with a negative control for that case and two others.
+24. **Re-pinned again after the review's code repairs.** secure-app e21e1ff,
+    secure-pipeline c5a277b, cloud-baseline 9ec2c93 and threat-models
+    dc5a2c4. `--collect --rerun --strict` first refused to write anything:
+    TM-VALIDATION still expected 247 pointers and the new report has 249,
+    which is the expectation added in item 21 doing its job. With the count
+    updated, 16 files were re-hashed (all changed in this pass), all 49
+    items match, the five cheap re-runs pass, and the evidence types and
+    counts are unchanged. `tests/test_cli.py` names the secure-pipeline pin
+    and was moved with it.
 
 ## 5. Verification
 

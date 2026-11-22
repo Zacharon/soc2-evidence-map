@@ -112,7 +112,7 @@ def test_negative_control_a_manifest_that_does_not_match_the_map_is_rejected_off
 
 
 def test_negative_control_moving_a_pin_without_recollecting_is_rejected_offline(in_copy):
-    edit(in_copy.root / "controls" / "sources.yaml", "commit: dfdd97b784303839d891ce23ab2e579155798a26", "commit: " + "a" * 40)
+    edit(in_copy.root / "controls" / "sources.yaml", "commit: c5a277bfe47fd1772f1d44f23a87fa96ebad8f76", "commit: " + "a" * 40)
     code, result = in_copy("--check")
     assert code == 1 and "commit-mismatch" in codes(result)
 
