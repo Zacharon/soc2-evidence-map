@@ -203,10 +203,10 @@
   "out_of_reach_items": 8,
   "sources": {
     "secure-pipeline": "dfdd97b784303839d891ce23ab2e579155798a26",
-    "cloud-baseline": "fb91d61f5d9113507307f38243adf024aa579c46",
+    "cloud-baseline": "5dc445dfe959894f38257abc94ca911975d09be8",
     "vuln-fix-log": "d396e2774c1c2b32e50eeff1bf67f370f8e54a67",
-    "secure-app": "6c8084b9e83f1a23c2ca8866a21d8309664451c4",
-    "threat-models": "1a96b6681bbca24fd64e680c316dc55f0cf6e7c5"
+    "secure-app": "3d15ec495d4280bff8954f1637103e4ef446af73",
+    "threat-models": "545789cd1006383c345de52c4f1cffd07344f5df"
   },
   "pending_sources": [],
   "manifest_entries": 49,

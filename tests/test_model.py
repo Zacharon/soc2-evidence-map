@@ -168,3 +168,22 @@ def test_safe_paths_are_accepted(path):
 @pytest.mark.parametrize("path", ["", "../x", "a/../../x", "/abs", "C:/x", "a\\b", None, 3])
 def test_unsafe_paths_are_refused(path):
     assert not safe_relative_path(path)
+
+
+def test_every_count_in_a_shows_line_is_checked_against_the_evidence(real):
+    """A count such as "247 of 247" in a `shows` line must be an expectation.
+
+    The collector checks `equals` expectations against the hashed file at its
+    pinned commit, so a count held there cannot go stale silently. Before this
+    test, TM-VALIDATION said "246 of 246 evidence pointers resolved" while the
+    pinned report said 247.
+    """
+    import re
+
+    stale = []
+    for item_id, item in real.evidence.items():
+        held = {e["equals"] for e in item.get("expect") or [] if "pointer" in e and isinstance(e.get("equals"), int)}
+        for found, total in re.findall(r"\b(\d+) of (\d+)\b", str(item.get("shows", ""))):
+            if not {int(found), int(total)} <= held:
+                stale.append(f"{item_id}: '{found} of {total}' is not an expectation (held: {sorted(held)})")
+    assert stale == []

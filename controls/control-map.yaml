@@ -134,7 +134,7 @@ evidence:
     path: .github/CODEOWNERS
     type: design
     shows: Names the code owner of every path the gate reads, from the workflow and the policy to the scanner pins and the tests.
-    caveat: There is one maintainer, so the owner reviews their own changes.
+    caveat: There is one maintainer. GitHub does not let an author approve their own pull request, so the owner bypasses code-owner review on gate changes (CTL-20) instead of reviewing them.
     regenerate: Hand-written. The policy stage fails if a gate path has no owner.
     expect:
       - {contains: '/security/           @Zacharon'}
@@ -347,7 +347,7 @@ evidence:
     path: reports/fix-branches.json
     type: check-run
     why_type: A script inspected the local fix branches. The fixes were never reviewed or merged, so the change process itself did not run.
-    shows: One check that each fix is a single commit on its own branch and fixes exactly its own flaw.
+    shows: One check that each fix is on its own branch, that every commit on it changes only that fix's files, and that the branch fixes exactly its own flaw.
     caveat: Local branches. Nothing has been pushed.
     regenerate: python scripts/check_fix_branches.py
     expect:
@@ -570,13 +570,15 @@ evidence:
     path: reports/validation.json
     type: check-run
     why_type: The validator ran once on the three models with the modelled repositories on disk at their pinned commits. It checked that the documents are consistent and every pointer resolves. That is a check of the risk analysis documents, not the risk assessment process running.
-    shows: One run of the validator. Verdict pass, 246 of 246 evidence pointers resolved, and every negative-control fixture rejected for its stated reason.
+    shows: One run of the validator. Verdict pass, 247 of 247 evidence pointers resolved, and every negative-control fixture rejected for its stated reason.
     caveat: A resolved pointer shows a file contains a string, not that the control works.
     regenerate: python demo.py
     expect:
       - {pointer: /verdict, equals: pass}
       - {pointer: /evidence/failed, equals: 0}
       - {pointer: /evidence/skipped, equals: 0}
+      - {pointer: /evidence/total, equals: 247}
+      - {pointer: /evidence/resolved, equals: 247}
 
 controls:
   - id: CTL-01
@@ -655,7 +657,7 @@ controls:
 
   - id: CTL-06
     title: Fix at the cause, with a regression test
-    statement: A code-level flaw is fixed at its cause in a single reviewed change, with a test that runs the original exploit against the old and the new code.
+    statement: A code-level flaw is fixed at its cause in one change on its own branch, prepared for review as a pull request, with a test that runs the original exploit against the old and the new code. No review has happened yet.
     criteria: [CC8.1, CC7.1]
     evidence: [VF-WRITEUP, VF-PR-DRAFT, VF-EXPLOITS, VF-BRANCHES, VF-SCANNERS]
     auditor_still_needs:
@@ -693,7 +695,7 @@ controls:
 
   - id: CTL-09
     title: Storage is private by default
-    statement: Stored data cannot be made public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing.
+    statement: As the module configures them, the buckets are not public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing. An identity in the account with broad S3 rights can still change those settings unless the optional admin lock (CTL-21) is on, and it is off by default.
     criteria: [CC6.1, CC6.6]
     evidence: [CB-BUCKET, CB-TESTS, CB-RESULTS]
     auditor_still_needs:

@@ -224,6 +224,32 @@ Found during the re-pin to the final commits:
     match, and no control statement or expectation changed. pytest: 109
     passed plus 1 actionlint test skipped, which passes with ACTIONLINT_BIN set.
 
+Found by a review pass over all six repositories, 2026-11-20:
+
+21. **Five sentences said more than their evidence.** CTL-06 called each fix
+    "a single reviewed change"; no review has happened, and VF-PR-DRAFT's own
+    caveat said so. CTL-09 said stored data "cannot be made public"; the
+    cloud-baseline README says any identity in the account with broad S3
+    rights can turn the settings off while the admin lock is off, and it is
+    off by default. VF-BRANCHES said each fix is "a single commit"; the
+    branches have three or four commits each. TM-VALIDATION said 246 of 246
+    pointers; the pinned report says 247 of 247, a count the last re-pin
+    (item 20) did not update. SP-CODEOWNERS said the owner "reviews their
+    own changes"; GitHub does not let an author approve their own pull
+    request, so the owner bypasses the review. Each now says what the
+    evidence shows. TM-VALIDATION also expects the count from the report,
+    and `test_every_count_in_a_shows_line_is_checked_against_the_evidence`
+    fails if a stated count is not an expectation, so the collector checks
+    it at every pin.
+22. **Re-pinned to the review pass's commits.** secure-app 3d15ec4 and
+    cloud-baseline 5dc445d change only documentation; threat-models 545789c
+    updates three secure-app data flows and a control text, lists each cited
+    file once, and re-pins to those two. `--collect --rerun --strict`
+    re-hashed four files (secure-app `docs/threat-model.md`, and the
+    threat-models FINDINGS.md, secure-app model and validation report). All
+    49 items match, the five cheap re-runs pass, and the evidence types and
+    counts are unchanged.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"

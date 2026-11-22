@@ -153,7 +153,7 @@ To become period evidence: The git history of the register over the period, with
 
 ### CTL-06: Fix at the cause, with a regression test
 
-A code-level flaw is fixed at its cause in a single reviewed change, with a test that runs the original exploit against the old and the new code.
+A code-level flaw is fixed at its cause in one change on its own branch, prepared for review as a pull request, with a test that runs the original exploit against the old and the new code. No review has happened yet.
 
 Supports part of: CC8.1, CC7.1.
 
@@ -164,7 +164,7 @@ Strongest evidence for this control: a verification check ran once.
 | VF-WRITEUP | `vuln-fix-log/findings/F-03-idor-ticket-access.md` | design | An example finding write-up. Location, how it was found, exploit, impact, fix, and what the fix does not cover. | The flaw was planted. One of six write-ups. |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | The pull request text for one fix. This is the change record a reviewer would approve. | A draft. No pull request has been opened or reviewed. |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | One run of six exploits against the code before and after. All six work before and are refused after. | Planted flaws in a toy application. |
-| VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | One check that each fix is a single commit on its own branch and fixes exactly its own flaw. | Local branches. Nothing has been pushed. |
+| VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | One check that each fix is on its own branch, that every commit on it changes only that fix's files, and that the branch fixes exactly its own flaw. | Local branches. Nothing has been pushed. |
 | VF-SCANNERS | `vuln-fix-log/reports/scanner-comparison.json` | check-run | One scanner run on the code before and after. The hardcoded key is flagged before, nothing is flagged after, and two flaws are missed by every scanner. | - |
 
 What an auditor would still need:
@@ -226,7 +226,7 @@ To become period evidence: Retain workflow logs for the period and the review hi
 
 ### CTL-09: Storage is private by default
 
-Stored data cannot be made public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing.
+As the module configures them, the buckets are not public. Public access is blocked in all four ways, ACLs are disabled, and the bucket policy grants nothing. An identity in the account with broad S3 rights can still change those settings unless the optional admin lock (CTL-21) is on, and it is off by default.
 
 Supports part of: CC6.1, CC6.6.
 
@@ -355,7 +355,7 @@ Note: This is risk analysis for three systems. The criterion is about risk to th
 | TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | Threat model of the secret sharing app. Assets, trust boundaries, data flows, STRIDE threats each rated for likelihood and impact with reasoning, ATT&CK techniques and kill chains. | Written by one author from code and documents. Nothing was attacked. |
 | TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | Threat model of the security gate as an attack surface, with rated threats, ATT&CK techniques and kill chains. | Written by one author from code and documents. Nothing was attacked. |
 | TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | Threat model of the bucket, its reader role and the Terraform change path, with rated threats, ATT&CK techniques and kill chains. | Written by one author from code and documents. Nothing was attacked. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 246 of 246 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 247 of 247 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
 | SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | One local run of twenty-two security checks and the test suite, each check with a fixture it must reject. | In-process, against an in-memory store and a local stand-in for the host. |
 
 What an auditor would still need:
@@ -472,7 +472,7 @@ Note: The findings went to the agents building the other repositories, and the c
 |---|---|---|---|---|
 | TM-FINDINGS | `threat-models/FINDINGS.md` | design | The deficiencies the modelling found, ranked by severity, each with the repository it went to, a suggested change, and its status at the pinned commit (resolved, partly resolved or open) with the file that shows it. | The findings went to the agents building the other repositories, not to a manager. "Resolved" means read at the pin, not tested. |
 | TM-CHECKS | `threat-models/tm/checks.py` | design | The validator rules. Among them, a finding marked resolved or partly resolved must cite evidence at the pinned commit, and every resolution needs a note saying what the commit shows. | - |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 246 of 246 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | One run of the validator. Verdict pass, 247 of 247 evidence pointers resolved, and every negative-control fixture rejected for its stated reason. | A resolved pointer shows a file contains a string, not that the control works. |
 
 What an auditor would still need:
 
@@ -493,7 +493,7 @@ Strongest evidence for this control: a verification check ran once.
 
 | Evidence | File | Type for this control | What it shows | Limit |
 |---|---|---|---|---|
-| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | Names the code owner of every path the gate reads, from the workflow and the policy to the scanner pins and the tests. | There is one maintainer, so the owner reviews their own changes. |
+| SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | Names the code owner of every path the gate reads, from the workflow and the policy to the scanner pins and the tests. | There is one maintainer. GitHub does not let an author approve their own pull request, so the owner bypasses code-owner review on gate changes (CTL-20) instead of reviewing them. |
 | SP-RULESET-CODE-OWNERS | `secure-pipeline/.github/rulesets/gate-code-owners.json` | design | A second ruleset that requires code-owner review on the default branch. The admin role may bypass it only through a pull request, so the no-bypass checks in the main ruleset still apply. | Committed, not applied. With one maintainer, the bypass is used on every gate change. |
 | SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | One local run of the same gate on a deliberately insecure tree. Every stage that ran rejected it, including expired exceptions and unpinned actions. | Local run on one day. The image stage is marked NOT RUN. |
 
@@ -559,33 +559,33 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 
 | Evidence | File | Type | Commit | SHA-256 (first 16) | How it is regenerated |
 |---|---|---|---|---|---|
-| CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | `fb91d61f5d` | `0773632f17b13e52` | Hand-written. main.tf reads its denied list from this file. |
-| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | `fb91d61f5d` | `f58c08f52a7469b5` | Hand-written Terraform. |
-| CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | `fb91d61f5d` | `2fc6c70d2ee83aaf` | Hand-written. |
-| CB-IAM | `cloud-baseline/modules/secure-bucket/iam.tf` | design | `fb91d61f5d` | `bb71ea67208f7a71` | Hand-written Terraform. |
-| CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | `fb91d61f5d` | `af80db2176ce8c55` | Hand-written. |
-| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | `fb91d61f5d` | `ef440ecff2ff1043` | Hand-written. |
-| CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | `fb91d61f5d` | `0e70caa431b10746` | python demo.py |
-| CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | `fb91d61f5d` | `b1a41d0855c91aea` | Hand-written. |
-| CB-TAG-RULE | `cloud-baseline/policy/checkov/CB_2_required_tags.yaml` | design | `fb91d61f5d` | `8fb13626bbe8c240` | Hand-written. |
-| CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `fb91d61f5d` | `e71d10c99f16ebe7` | Hand-written. Run by `python demo.py`. |
-| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `fb91d61f5d` | `eed399fa918b8a7a` | Hand-written. |
-| CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `fb91d61f5d` | `633e8f260ede49b9` | Hand-written Terraform. |
-| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `6c8084b9e8` | `25420133d9e84455` | node demo.mjs |
-| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `6c8084b9e8` | `7bbd75b694e947c3` | Hand-written. |
-| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `6c8084b9e8` | `825f8f17ef735240` | Hand-written. |
-| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `6c8084b9e8` | `5715797f3749d871` | Hand-written. |
-| SA-HEADERS | `secure-app/public/_headers` | design | `6c8084b9e8` | `bc3cf104c7448c84` | Hand-written. |
-| SA-LOG | `secure-app/src/server/log.js` | design | `6c8084b9e8` | `47533a6444ca10da` | Hand-written. |
-| SA-NETLIFY | `secure-app/netlify.toml` | design | `6c8084b9e8` | `fc37fbd82feb5a84` | Hand-written. |
-| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `6c8084b9e8` | `952183fb39289cc3` | Hand-written. |
-| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `6c8084b9e8` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
-| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `6c8084b9e8` | `a8ca954115c1605c` | Hand-written. |
-| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `6c8084b9e8` | `b7f96e87a926c7a8` | Hand-written. |
-| SA-STORE | `secure-app/src/server/store.js` | design | `6c8084b9e8` | `0c205bda053c615d` | Hand-written. |
-| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `6c8084b9e8` | `f61f89fb3f924d67` | Hand-written. |
-| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `6c8084b9e8` | `2a17779da7b31510` | Hand-written. |
-| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `6c8084b9e8` | `1ad69e672a023109` | Hand-written. |
+| CB-ADMIN-LOCK | `cloud-baseline/modules/secure-bucket/admin_lock_actions.json` | design | `5dc445dfe9` | `0773632f17b13e52` | Hand-written. main.tf reads its denied list from this file. |
+| CB-BUCKET | `cloud-baseline/modules/secure-bucket/main.tf` | design | `5dc445dfe9` | `f58c08f52a7469b5` | Hand-written Terraform. |
+| CB-EXPECTED | `cloud-baseline/examples/insecure/expected_findings.json` | design | `5dc445dfe9` | `2fc6c70d2ee83aaf` | Hand-written. |
+| CB-IAM | `cloud-baseline/modules/secure-bucket/iam.tf` | design | `5dc445dfe9` | `bb71ea67208f7a71` | Hand-written Terraform. |
+| CB-INSTALL | `cloud-baseline/ci/install-tools.sh` | design | `5dc445dfe9` | `af80db2176ce8c55` | Hand-written. |
+| CB-POLICY-CONFIG | `cloud-baseline/.checkov.yaml` | design | `5dc445dfe9` | `ef440ecff2ff1043` | Hand-written. |
+| CB-RESULTS | `cloud-baseline/reports/results.json` | control-run | `5dc445dfe9` | `0e70caa431b10746` | python demo.py |
+| CB-RULESET | `cloud-baseline/.github/rulesets/main.json` | design | `5dc445dfe9` | `b1a41d0855c91aea` | Hand-written. |
+| CB-TAG-RULE | `cloud-baseline/policy/checkov/CB_2_required_tags.yaml` | design | `5dc445dfe9` | `8fb13626bbe8c240` | Hand-written. |
+| CB-TESTS | `cloud-baseline/modules/secure-bucket/tests/security_properties.tftest.hcl` | design | `5dc445dfe9` | `e71d10c99f16ebe7` | Hand-written. Run by `python demo.py`. |
+| CB-TLS-RULE | `cloud-baseline/policy/checkov/cb_4_tls_only_bucket_policy.py` | design | `5dc445dfe9` | `eed399fa918b8a7a` | Hand-written. |
+| CB-VARIABLES | `cloud-baseline/modules/secure-bucket/variables.tf` | design | `5dc445dfe9` | `633e8f260ede49b9` | Hand-written Terraform. |
+| SA-CHECKS | `secure-app/reports/security-checks.json` | check-run | `3d15ec495d` | `25420133d9e84455` | node demo.mjs |
+| SA-CRYPTO | `secure-app/public/js/crypto.js` | design | `3d15ec495d` | `7bbd75b694e947c3` | Hand-written. |
+| SA-DEPLOY | `secure-app/scripts/deploy.mjs` | design | `3d15ec495d` | `825f8f17ef735240` | Hand-written. |
+| SA-HANDLERS | `secure-app/src/server/handlers.js` | design | `3d15ec495d` | `5715797f3749d871` | Hand-written. |
+| SA-HEADERS | `secure-app/public/_headers` | design | `3d15ec495d` | `bc3cf104c7448c84` | Hand-written. |
+| SA-LOG | `secure-app/src/server/log.js` | design | `3d15ec495d` | `47533a6444ca10da` | Hand-written. |
+| SA-NETLIFY | `secure-app/netlify.toml` | design | `3d15ec495d` | `fc37fbd82feb5a84` | Hand-written. |
+| SA-OPERATIONS | `secure-app/docs/operations.md` | design | `3d15ec495d` | `952183fb39289cc3` | Hand-written. |
+| SA-RULESET | `secure-app/.github/rulesets/main.json` | design | `3d15ec495d` | `631885fed837b203` | Hand-written. A test checks the required name matches the workflow. |
+| SA-SECURITY-MD | `secure-app/SECURITY.md` | design | `3d15ec495d` | `a8ca954115c1605c` | Hand-written. |
+| SA-SECURITY-TXT | `secure-app/public/.well-known/security.txt` | design | `3d15ec495d` | `b7f96e87a926c7a8` | Hand-written. |
+| SA-STORE | `secure-app/src/server/store.js` | design | `3d15ec495d` | `0c205bda053c615d` | Hand-written. |
+| SA-SWEEP | `secure-app/netlify/functions/sweep.mjs` | design | `3d15ec495d` | `f61f89fb3f924d67` | Hand-written. |
+| SA-THREAT-MODEL | `secure-app/docs/threat-model.md` | design | `3d15ec495d` | `1f435eab89421bfd` | Hand-written. |
+| SA-VALIDATE | `secure-app/src/server/validate.js` | design | `3d15ec495d` | `1ad69e672a023109` | Hand-written. |
 | SP-CODEOWNERS | `secure-pipeline/.github/CODEOWNERS` | design | `dfdd97b784` | `466c537ce943091e` | Hand-written. The policy stage fails if a gate path has no owner. |
 | SP-CONTROL-RUN | `secure-pipeline/reports/control.json` | check-run | `dfdd97b784` | `15c25741038dadc1` | python -m gate control |
 | SP-DEPENDABOT | `secure-pipeline/.github/dependabot.yml` | design | `dfdd97b784` | `e9cc71d87700702f` | Hand-written. |
@@ -597,12 +597,12 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 | SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `dfdd97b784` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
 | SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `dfdd97b784` | `1227a5a7fa0a86d2` | Hand-written. Linted by `python -m gate run --stage workflow`. |
 | SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `dfdd97b784` | `c0525281cde95da9` | Hand-written. Runs in the `workflow` stage. |
-| TM-CHECKS | `threat-models/tm/checks.py` | design | `1a96b6681b` | `1d38fac0b7399a53` | Hand-written. |
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `1a96b6681b` | `66922cbd35c9dc05` | python demo.py |
-| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `1a96b6681b` | `5e4640659e0aa59a` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `1a96b6681b` | `9700a26f3b09bbd9` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `1a96b6681b` | `615db7e3d76ca704` | Hand-written. Validated by `python demo.py`. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `1a96b6681b` | `8f6be52e50c22c1e` | python demo.py |
+| TM-CHECKS | `threat-models/tm/checks.py` | design | `545789cd10` | `1d38fac0b7399a53` | Hand-written. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `545789cd10` | `4d2d7f57a317d2a0` | python demo.py |
+| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `545789cd10` | `5e4640659e0aa59a` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `545789cd10` | `b4a90af15e20fa15` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `545789cd10` | `615db7e3d76ca704` | Hand-written. Validated by `python demo.py`. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `545789cd10` | `f09b4f631d879fac` | python demo.py |
 | VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `d396e2774c` | `802f84c363d52d27` | python scripts/check_fix_branches.py |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `d396e2774c` | `7d666f447a66d7a3` | python demo.py |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `d396e2774c` | `d300ab5a9c2c1d68` | Hand-written. |

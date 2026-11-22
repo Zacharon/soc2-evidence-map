@@ -1,16 +1,16 @@
 {
-  "collected_on": "2026-11-17",
+  "collected_on": "2026-11-21",
   "note": "Written by `python demo.py --collect`. Only `collected_on` changes when nothing else has.",
   "sources": {
     "cloud-baseline": {
-      "pinned_commit": "fb91d61f5d9113507307f38243adf024aa579c46",
+      "pinned_commit": "5dc445dfe959894f38257abc94ca911975d09be8",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 12,
       "hashed_only": "Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds."
     },
     "secure-app": {
-      "pinned_commit": "6c8084b9e83f1a23c2ca8866a21d8309664451c4",
+      "pinned_commit": "3d15ec495d4280bff8954f1637103e4ef446af73",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 15,
@@ -24,7 +24,7 @@
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "1a96b6681bbca24fd64e680c316dc55f0cf6e7c5",
+      "pinned_commit": "545789cd1006383c345de52c4f1cffd07344f5df",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,

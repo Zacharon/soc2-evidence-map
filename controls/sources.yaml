@@ -36,7 +36,7 @@ sources:
 
   cloud-baseline:
     dir: cloud-baseline
-    commit: fb91d61f5d9113507307f38243adf024aa579c46
+    commit: 5dc445dfe959894f38257abc94ca911975d09be8
     summary: Terraform for a private encrypted S3 bucket and a read-only role, with a policy-as-code gate.
     limits:
       - Nothing has been applied to AWS. No account or credential exists for it.
@@ -70,7 +70,7 @@ sources:
 
   secure-app:
     dir: secure-app
-    commit: 6c8084b9e83f1a23c2ca8866a21d8309664451c4
+    commit: 3d15ec495d4280bff8954f1637103e4ef446af73
     summary: One-time secret application with a threat model, security headers, checks and a deploy script.
     limits:
       - The application is not deployed. No behaviour on the hosting platform has been observed.
@@ -88,7 +88,7 @@ sources:
 
   threat-models:
     dir: threat-models
-    commit: 1a96b6681bbca24fd64e680c316dc55f0cf6e7c5
+    commit: 545789cd1006383c345de52c4f1cffd07344f5df
     summary: >-
       Threat models of the other three repositories (STRIDE, MITRE ATT&CK, kill
       chains, rated risks), kept as data and validated against those

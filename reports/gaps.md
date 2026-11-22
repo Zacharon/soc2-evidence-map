@@ -101,7 +101,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - Reports come from one local run on Windows with the scanner database as it was that day.
 - Not re-run by this collector: The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download.
 
-**cloud-baseline** (pinned at `fb91d61f5d`)
+**cloud-baseline** (pinned at `5dc445dfe9`)
 
 - Nothing has been applied to AWS. No account or credential exists for it.
 - Every check ran offline against a plan and a mocked provider. Real IAM evaluation was never observed.
@@ -117,7 +117,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The scanner comparison is not re-run. It needs gitleaks, Trivy and Bandit.
 
-**secure-app** (pinned at `6c8084b9e8`)
+**secure-app** (pinned at `3d15ec495d`)
 
 - The application is not deployed. No behaviour on the hosting platform has been observed.
 - Headers, TLS, rate limiting and the hourly sweep are declared in files and were never seen operating.
@@ -126,7 +126,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed.
 
-**threat-models** (pinned at `1a96b6681b`)
+**threat-models** (pinned at `545789cd10`)
 
 - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
 - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.
