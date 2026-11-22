@@ -19,7 +19,7 @@
 sources:
   secure-pipeline:
     dir: secure-pipeline
-    commit: 45892874058ca6a1bf3e8d9f8eeece1e1b412ac0
+    commit: 4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a
     summary: GitHub Actions security gate, policy file, exception register, branch ruleset.
     limits:
       - The workflow has never run on GitHub. Nothing has been pushed.
@@ -52,7 +52,7 @@ sources:
 
   vuln-fix-log:
     dir: vuln-fix-log
-    commit: d396e2774c1c2b32e50eeff1bf67f370f8e54a67
+    commit: f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd
     summary: Six planted vulnerabilities, each with an exploit, a fix, regression tests and a pull request draft.
     limits:
       - The flaws were planted in a toy application. This is not remediation of findings in a real system.
@@ -70,7 +70,7 @@ sources:
 
   secure-app:
     dir: secure-app
-    commit: f48cb3e10555612a780e6df21e93e1d683c991bd
+    commit: cce006421fdc7e14a0fca7371bbc4b14f0653dce
     summary: One-time secret application with a threat model, security headers, checks and a deploy script.
     limits:
       - The application is not deployed. No behaviour on the hosting platform has been observed.
@@ -88,7 +88,7 @@ sources:
 
   threat-models:
     dir: threat-models
-    commit: 66396b844694b8ddd1a8a3c42b2159a570b6afbd
+    commit: 8fb9f68c47830e7ec4b07ff15a250efba2cb57d0
     summary: >-
       Threat models of the other three repositories (STRIDE, MITRE ATT&CK, kill
       chains, rated risks), kept as data and validated against those

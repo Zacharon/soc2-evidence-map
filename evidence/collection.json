@@ -10,28 +10,28 @@
       "hashed_only": "Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds."
     },
     "secure-app": {
-      "pinned_commit": "f48cb3e10555612a780e6df21e93e1d683c991bd",
+      "pinned_commit": "cce006421fdc7e14a0fca7371bbc4b14f0653dce",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 15,
       "hashed_only": "The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed."
     },
     "secure-pipeline": {
-      "pinned_commit": "45892874058ca6a1bf3e8d9f8eeece1e1b412ac0",
+      "pinned_commit": "4b78b24acbb73d41a2e4a8bdb4363bec4aa91a7a",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 11,
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "66396b844694b8ddd1a8a3c42b2159a570b6afbd",
+      "pinned_commit": "8fb9f68c47830e7ec4b07ff15a250efba2cb57d0",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,
       "hashed_only": "Only the check above is re-run. The Mermaid parser step needs Node packages installed and is skipped by that command when they are absent."
     },
     "vuln-fix-log": {
-      "pinned_commit": "d396e2774c1c2b32e50eeff1bf67f370f8e54a67",
+      "pinned_commit": "f9944edbd5b4877c2ff40fb18338e09a0ffc0dcd",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 5,

@@ -302,6 +302,12 @@ Found by a review pass over all six repositories, 2026-11-20:
     Re-pinned to secure-app f48cb3e, secure-pipeline 4589287, cloud-baseline
     ffd7934 and threat-models 66396b8.
 
+27. **Follow-up round, 2026-11-22.** CTL-17 said draft data must be deleted
+    by hand, which holds only when the sweep gets the production context;
+    with none it sweeps the non-production store instead. It now says so.
+    Re-pinned to the follow-up commits of secure-app, secure-pipeline,
+    vuln-fix-log and threat-models.
+
 ## 5. Verification
 
 Run from the repository root with the `.venv` interpreter. "Side by side"
