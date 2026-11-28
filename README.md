@@ -98,6 +98,8 @@ flowchart TD
 - [`reports/matrix.md`](reports/matrix.md) and
   [`reports/gaps.md`](reports/gaps.md): generated, committed, readable without
   running anything.
+- [System architecture](docs/architecture.md): modules, reporting contracts,
+  and the decisions and verification records for local changes.
 
 ## The map in numbers
 
