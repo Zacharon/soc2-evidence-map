@@ -208,7 +208,7 @@ def run(args: argparse.Namespace, paths: Paths) -> tuple[dict[str, Any], int]:
         {
             "ok": not errors and not (args.strict and warnings),
             "summary": summary,
-            "sources": status,
+            "sources": {name: {"pin_available": None, **info} for name, info in status.items()},
             "sources_absent": absent,
             "evidence_reverified": sum(info["verified"] for info in status.values()),
             "rechecks": rechecks,

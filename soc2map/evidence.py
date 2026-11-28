@@ -268,7 +268,6 @@ def verify(
         info: dict[str, Any] = {
             "present": repo_dir is not None,
             "pinned_commit": _pinned(cmap, name),
-            "pin_available": name in usable if repo_dir is not None else None,
             "evidence_items": len(items),
             "verified": 0,
         }
@@ -283,10 +282,11 @@ def verify(
                 )
             )
             continue
+        info["pin_available"] = name in usable
         info["head"] = head_commit(repo_dir)
         info["head_is_pinned_commit"] = info["head"] == info["pinned_commit"]
         info["worktree_clean"] = worktree_clean(repo_dir)
-        if name not in usable:
+        if not info["pin_available"]:
             continue
         for eid in items:
             data = _read_evidence(cmap, located, eid, problems)
