@@ -58,6 +58,34 @@ def _read(path: Path) -> str | None:
         return None
 
 
+def _read_collection(path: Path) -> dict[str, Any] | None:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeError) as exc:
+        raise CannotRun("evidence/collection.json could not be read as UTF-8") from exc
+    try:
+        collection = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise CannotRun(f"evidence/collection.json is not valid JSON at line {exc.lineno}, column {exc.colno}") from exc
+    if not isinstance(collection, dict):
+        raise CannotRun("evidence/collection.json must contain an object")
+    date = collection.get("collected_on")
+    if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise CannotRun("evidence/collection.json needs a collected_on date in YYYY-MM-DD format")
+    rechecks_run = collection.get("rechecks_run", False)
+    rechecks = collection.get("rechecks", [])
+    if (
+        not isinstance(rechecks_run, bool)
+        or not isinstance(rechecks, list)
+        or (rechecks and not rechecks_run)
+        or any(not isinstance(check, dict) or check.get("status") not in ("pass", "fail", "skipped") for check in rechecks)
+    ):
+        raise CannotRun("evidence/collection.json has invalid recheck metadata")
+    return collection
+
+
 def replace_block(text: str, name: str, body: str) -> str:
     pattern = re.compile(re.escape(f"<!-- BEGIN GENERATED: {name} -->") + r".*?" + re.escape(f"<!-- END GENERATED: {name} -->"), re.S)
     if not pattern.search(text):
@@ -127,13 +155,12 @@ def run(args: argparse.Namespace, paths: Paths) -> tuple[dict[str, Any], int]:
             manifest = json.loads(text)
         except ValueError as exc:
             raise CannotRun(f"evidence/manifest.json is not valid JSON: {exc}") from exc
+        collection = _read_collection(paths.collection)
         status, verify_problems = evidence.verify(cmap, manifest, located)
         problems += verify_problems
         if args.rerun:
             rechecks, recheck_problems = evidence.run_rechecks(cmap, located)
             problems += recheck_problems
-        collection_text = _read(paths.collection)
-        collection = json.loads(collection_text) if collection_text else None
 
     try:
         controls = negative.run_all(paths.criteria, paths.fixtures)
@@ -152,6 +179,7 @@ def run(args: argparse.Namespace, paths: Paths) -> tuple[dict[str, Any], int]:
 
     summary = render.summarize(cmap, manifest)
     summary["negative_controls"] = controls
+    collection_status = evidence.collection_status(collection, status)
     outputs = {
         paths.reports / "summary.json": _dump(summary),
         paths.reports / "matrix.md": render.matrix_markdown(cmap, manifest, summary),
@@ -159,7 +187,8 @@ def run(args: argparse.Namespace, paths: Paths) -> tuple[dict[str, Any], int]:
     }
     readme_text = _read(paths.readme)
     if readme_text is not None:
-        updated = replace_block(readme_text, "summary", render.readme_block(summary, collection, controls))
+        caption = render.collection_caption(collection, collection_status)
+        updated = replace_block(readme_text, "summary", render.readme_block(summary, caption))
         outputs[paths.readme] = replace_block(updated, "gaps", render.readme_gaps_block(cmap, summary))
     stale = sorted(path.relative_to(paths.root).as_posix() for path, text in outputs.items() if _read(path) != text)
     errors_so_far = any(p.severity == "error" for p in problems)
@@ -183,6 +212,7 @@ def run(args: argparse.Namespace, paths: Paths) -> tuple[dict[str, Any], int]:
             "evidence_reverified": sum(info["verified"] for info in status.values()),
             "rechecks": rechecks,
             "collection": collection,
+            "collection_status": collection_status,
             "files_written": [] if (args.check or errors_so_far) else stale,
             "problems": [p.as_dict() for p in problems],
         }
@@ -224,6 +254,9 @@ def human(result: dict[str, Any]) -> str:
             lines += ["", "Cheap re-runs:"]
             for check in result["rechecks"]:
                 lines.append(f"  {check['status'].upper():<8}{check['repo']}: {check['command']}  ({check['detail']})")
+        caption = render.collection_caption(result["collection"], result["collection_status"])
+        if caption:
+            lines += ["", "Collection record (historical):", caption]
         controls = summary["negative_controls"]
         lines += ["", f"Negative controls: {controls['rejected']} of {controls['total']} rejected"]
         for case in controls["cases"]:

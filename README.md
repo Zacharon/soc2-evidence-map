@@ -358,6 +358,12 @@ repository is a clean checkout of its pin. Reruns do not churn: the only field
 that depends on the calendar is `collected_on` in
 [`evidence/collection.json`](evidence/collection.json).
 
+The collection footer describes the stored run. It displays recheck outcomes
+when the record's source pins and evidence counts match the current map and
+reports skipped commands separately. In `--json` output, `collection_status`
+describes that comparison. `evidence_reverified` counts the items verified by
+the current invocation.
+
 Exit codes: 0 accepted, 1 something was rejected, 2 the command could not run.
 `--strict` turns warnings (an absent repository, a repository whose HEAD has
 moved past its pin) into failures. `make demo`, `make check` and `make test`

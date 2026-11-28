@@ -401,3 +401,23 @@ def collection_record(
             {key: result[key] for key in ("id", "repo", "command", "status", "detail")} for result in (rechecks or [])
         ],
     }
+
+
+def collection_status(collection: dict[str, Any] | None, status: dict[str, dict[str, Any]]) -> str:
+    """Compare historical source metadata with this map's planned pins and counts."""
+    if collection is None:
+        return "missing"
+    recorded = collection.get("sources")
+    if not isinstance(recorded, dict) or any(
+        not isinstance(info, dict)
+        or not isinstance(info.get("pinned_commit"), str)
+        or type(info.get("evidence_items")) is not int
+        for info in recorded.values()
+    ):
+        return "unbound-source-pins-or-counts"
+    identity_fields = ("pinned_commit", "evidence_items")
+    if recorded.keys() != status.keys() or any(
+        recorded[name][field] != info[field] for name, info in status.items() for field in identity_fields
+    ):
+        return "different-source-pins-or-counts"
+    return "matching-source-pins-and-counts"
