@@ -362,7 +362,8 @@ The collection footer describes the stored run. It displays recheck outcomes
 when the record's source pins and evidence counts match the current map and
 reports skipped commands separately. In `--json` output, `collection_status`
 describes that comparison. `evidence_reverified` counts the items verified by
-the current invocation.
+the current invocation. Each result's `sources` entry reports `pin_available`
+as `true` or `false` for a present checkout and `null` for an absent checkout.
 
 Exit codes: 0 accepted, 1 something was rejected, 2 the command could not run.
 `--strict` turns warnings (an absent repository, a repository whose HEAD has

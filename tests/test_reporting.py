@@ -167,3 +167,31 @@ def test_bad_manifest_shape_is_a_rejection_without_writes(reporting, malformed, 
     assert not result["ok"] and not output.err
     assert {p["code"] for p in result["problems"] if p["severity"] == "error"} == {expected_problem}
     assert {path: path.read_bytes() for path in tracked_outputs} == before
+
+
+def test_unavailable_pin_is_distinct_from_an_absent_source(reporting):
+    paths, call = reporting
+    source_root = paths.root.parent
+    code, output = call("--json", "--check", sources_root=source_root)
+    assert code == 0
+    assert json.loads(output.out)["sources"]["sample"]["pin_available"] is True
+    code, output = call("--json", "--check")
+    assert code == 0
+    assert json.loads(output.out)["sources"]["sample"]["pin_available"] is None
+
+    manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+    absent_pin = "a" * 40
+    original = manifest["sources"]["sample"]["commit"]
+    paths.sources.write_text(paths.sources.read_text(encoding="utf-8").replace(original, absent_pin), encoding="utf-8")
+    paths.manifest.write_text(json.dumps(manifest).replace(original, absent_pin), encoding="utf-8")
+
+    code, output = call("--json", sources_root=source_root)
+    result = json.loads(output.out)
+    assert code == 1
+    assert result["sources"]["sample"]["pin_available"] is False
+    assert result["evidence_reverified"] == 0
+    assert {p["code"] for p in result["problems"]} == {"commit-not-found"}
+    code, output = call(sources_root=source_root)
+    assert code == 1
+    assert "PIN UNAVAILABLE, 2 items not re-verified" in output.out
+    assert "HEAD has moved" not in output.out

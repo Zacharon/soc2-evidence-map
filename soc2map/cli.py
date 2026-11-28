@@ -239,10 +239,14 @@ def human(result: dict[str, Any]) -> str:
         for name, info in result["sources"].items():
             if not info["present"]:
                 state = f"NOT FOUND, {info['evidence_items']} items not re-verified"
+            elif not info["pin_available"]:
+                state = f"PIN UNAVAILABLE, {info['evidence_items']} items not re-verified"
             else:
                 state = f"{info['verified']} of {info['evidence_items']} items match the manifest"
-                if not info.get("head_is_pinned_commit"):
-                    state += ", HEAD has moved past the pin"
+                if not info["head"]:
+                    state += ", HEAD unavailable"
+                elif not info["head_is_pinned_commit"]:
+                    state += ", HEAD differs from the pin"
             lines.append(f"  {name:<16} pin {info['pinned_commit'][:10]}  {state}")
         if result["sources_absent"]:
             lines += [

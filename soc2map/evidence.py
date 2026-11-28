@@ -268,6 +268,7 @@ def verify(
         info: dict[str, Any] = {
             "present": repo_dir is not None,
             "pinned_commit": _pinned(cmap, name),
+            "pin_available": name in usable if repo_dir is not None else None,
             "evidence_items": len(items),
             "verified": 0,
         }
@@ -308,12 +309,13 @@ def verify(
         changed = changed_since(repo_dir, info["pinned_commit"], paths)
         info["evidence_changed_since_pin"] = changed
         if not info["head_is_pinned_commit"]:
+            head = info["head"]
+            state = f"repository is at {head[:10]}" if head else "repository HEAD could not be resolved"
             problems.append(
                 Problem(
                     "head-moved",
                     f"sources.{name}",
-                    f"repository is at {str(info['head'])[:10]}, the pin is {info['pinned_commit'][:10]}; "
-                    "evidence was read at the pin",
+                    f"{state}, the pin is {info['pinned_commit'][:10]}. Verification uses the pinned commit.",
                     severity="warning",
                 )
             )
