@@ -4,6 +4,7 @@ import json
 import shutil
 
 import pytest
+import yaml
 
 from conftest import CRITERIA, FIXTURES
 from soc2map import cli, negative
@@ -112,4 +113,30 @@ def test_skipped_rechecks_are_visible(reporting, states, caption):
     assert code == 0
     assert caption in output.out
     assert caption in paths.readme.read_text(encoding="utf-8")
+    assert call("--check")[0] == 0
+
+
+def test_gap_report_retains_every_request_for_a_split_category(reporting):
+    paths, call = reporting
+    control_map = yaml.safe_load(paths.map.read_text(encoding="utf-8"))
+    other = next(gap for gap in control_map["not_evidenced"] if gap["id"] == "GAP-OTHER")
+    other["series"].remove("A1")
+    for suffix, ids, request in (
+        ("CAPACITY", ["A1.1"], "Invented capacity review record."),
+        ("RECOVERY", ["A1.2", "A1.3"], "Invented recovery review record."),
+    ):
+        control_map["not_evidenced"].append({
+            "id": f"GAP-{suffix}",
+            "criteria": ids,
+            "reach": "category-not-in-scope",
+            "why": "Invented scope decision.",
+            "auditor_would_ask_for": request,
+        })
+    paths.map.write_text(yaml.safe_dump(control_map), encoding="utf-8")
+
+    assert call()[0] == 0
+    gap_report = (paths.reports / "gaps.md").read_text(encoding="utf-8")
+    row = next(line for line in gap_report.splitlines() if line.startswith("| Availability | 3 |"))
+    assert "A1.1. Invented capacity review record." in row
+    assert "A1.2, A1.3. Invented recovery review record." in row
     assert call("--check")[0] == 0
