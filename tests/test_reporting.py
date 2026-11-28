@@ -140,3 +140,30 @@ def test_gap_report_retains_every_request_for_a_split_category(reporting):
     assert "A1.1. Invented capacity review record." in row
     assert "A1.2, A1.3. Invented recovery review record." in row
     assert call("--check")[0] == 0
+
+
+@pytest.mark.parametrize("malformed, expected_problem", [
+    ("document", "bad-manifest"),
+    ("entries", "bad-manifest"),
+    ("entry", "manifest-missing-entry"),
+])
+def test_bad_manifest_shape_is_a_rejection_without_writes(reporting, malformed, expected_problem):
+    paths, call = reporting
+    manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+    if malformed == "document":
+        manifest = [manifest]
+    elif malformed == "entries":
+        manifest["evidence"] = 42
+    else:
+        manifest["evidence"]["GATE-RUN"] = 42
+    paths.manifest.write_text(json.dumps(manifest), encoding="utf-8")
+    tracked_outputs = [paths.readme, paths.manifest, paths.collection, *paths.reports.iterdir()]
+    before = {path: path.read_bytes() for path in tracked_outputs}
+
+    code, output = call("--json")
+
+    assert code == 1
+    result = json.loads(output.out)
+    assert not result["ok"] and not output.err
+    assert {p["code"] for p in result["problems"] if p["severity"] == "error"} == {expected_problem}
+    assert {path: path.read_bytes() for path in tracked_outputs} == before

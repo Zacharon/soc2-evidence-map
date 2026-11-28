@@ -43,7 +43,7 @@ def _type_cell(cmap: ControlMap, control_id: str, eid: str) -> str:
     return own if own == effective else f"{effective} here ({own} of {', '.join(cmap.evidence[eid]['exercises'])})"
 
 
-def summarize(cmap: ControlMap, manifest: dict[str, Any]) -> dict[str, Any]:
+def summarize(cmap: ControlMap, entries: dict[str, Any]) -> dict[str, Any]:
     """Every number the README and the reports print."""
     criteria = cmap.criteria
     mapped = cmap.mapped_criteria()
@@ -93,14 +93,13 @@ def summarize(cmap: ControlMap, manifest: dict[str, Any]) -> dict[str, Any]:
         "out_of_reach_items": len(cmap.out_of_reach),
         "sources": {name: str(source["commit"]) for name, source in cmap.sources.items()},
         "pending_sources": sorted(cmap.pending_sources),
-        "manifest_entries": len((manifest or {}).get("evidence") or {}),
+        "manifest_entries": len(entries),
     }
 
 
-def matrix_markdown(cmap: ControlMap, manifest: dict[str, Any], summary: dict[str, Any]) -> str:
+def matrix_markdown(cmap: ControlMap, entries: dict[str, Any], summary: dict[str, Any]) -> str:
     criteria = cmap.criteria
     mapped = cmap.mapped_criteria()
-    entries = manifest.get("evidence") or {}
     controls = {c["id"]: c for c in cmap.controls}
     out = ["# Control-to-evidence matrix", "", HEADER, "", NOT_AN_AUDIT, ""]
 
@@ -152,7 +151,9 @@ def matrix_markdown(cmap: ControlMap, manifest: dict[str, Any], summary: dict[st
     rows = []
     for eid in sorted(cmap.evidence):
         item = cmap.evidence[eid]
-        entry = entries.get(eid) or {}
+        entry = entries.get(eid)
+        if not isinstance(entry, dict):
+            entry = {}
         rows.append(
             [
                 eid,

@@ -244,8 +244,14 @@ def check_manifest_shape(cmap: ControlMap, manifest: Any) -> list[Problem]:
     return problems
 
 
+def manifest_entries(manifest: Any) -> dict[str, Any]:
+    """Return the entries available for reporting or comparison, even after a shape error."""
+    entries = manifest.get("evidence") if isinstance(manifest, dict) else None
+    return entries if isinstance(entries, dict) else {}
+
+
 def verify(
-    cmap: ControlMap, manifest: dict[str, Any], located: dict[str, Path | None]
+    cmap: ControlMap, manifest: Any, located: dict[str, Path | None]
 ) -> tuple[dict[str, dict[str, Any]], list[Problem]]:
     """Re-hash every evidence file that can be reached and compare with the manifest.
 
@@ -253,8 +259,7 @@ def verify(
     warning, not an error: its evidence is reported as not re-verified.
     """
     problems = check_manifest_shape(cmap, manifest)
-    entries = manifest.get("evidence") if isinstance(manifest, dict) else None
-    entries = entries if isinstance(entries, dict) else {}
+    entries = manifest_entries(manifest)
     usable = _usable_sources(cmap, located, problems)
     status: dict[str, dict[str, Any]] = {}
     for name in sorted(cmap.sources):

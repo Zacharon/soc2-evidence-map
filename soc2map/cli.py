@@ -177,12 +177,13 @@ def run(args: argparse.Namespace, paths: Paths) -> tuple[dict[str, Any], int]:
                     )
                 )
 
-    summary = render.summarize(cmap, manifest)
+    entries = evidence.manifest_entries(manifest)
+    summary = render.summarize(cmap, entries)
     summary["negative_controls"] = controls
     collection_status = evidence.collection_status(collection, status)
     outputs = {
         paths.reports / "summary.json": _dump(summary),
-        paths.reports / "matrix.md": render.matrix_markdown(cmap, manifest, summary),
+        paths.reports / "matrix.md": render.matrix_markdown(cmap, entries, summary),
         paths.reports / "gaps.md": render.gaps_markdown(cmap, summary),
     }
     readme_text = _read(paths.readme)
