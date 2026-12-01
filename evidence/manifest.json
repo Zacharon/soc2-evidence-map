@@ -12,7 +12,7 @@
       "commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa"
     },
     "threat-models": {
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb"
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5"
     },
     "vuln-fix-log": {
       "commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9"
@@ -288,42 +288,42 @@
     "TM-CHECKS": {
       "repo": "threat-models",
       "path": "tm/checks.py",
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "sha256": "1d38fac0b7399a53e029cf4ccca09e3c41bcfb13a44bc2c04ecbf78a24f991df",
       "bytes": 23351
     },
     "TM-FINDINGS": {
       "repo": "threat-models",
       "path": "FINDINGS.md",
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "sha256": "5a15f7e9343d456d74bd197793668ac671f45c8db88c65587d3db5331d8ea89a",
       "bytes": 40471
     },
     "TM-MODEL-CB": {
       "repo": "threat-models",
       "path": "models/cloud-baseline/model.yaml",
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "sha256": "922604ffa3de9b02ba0d5610e8755897d2ed0c1adf29ca05684b9fff4641334a",
       "bytes": 49705
     },
     "TM-MODEL-SA": {
       "repo": "threat-models",
       "path": "models/secure-app/model.yaml",
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "sha256": "c68831026c30a91c1a619cf3264f94df86a6f72061b9a3fc614005577d0fa07a",
       "bytes": 52719
     },
     "TM-MODEL-SP": {
       "repo": "threat-models",
       "path": "models/secure-pipeline/model.yaml",
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "sha256": "016c201867ceac17731e09f7cbbab9960a49854f2176fd0e438b76c01e7fdbee",
       "bytes": 40758
     },
     "TM-VALIDATION": {
       "repo": "threat-models",
       "path": "reports/validation.json",
-      "commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "sha256": "ca57b12d440096874a1ca7a2cf2aa33eb69280d9acb550301ae4f79311230b7e",
       "bytes": 8621
     },

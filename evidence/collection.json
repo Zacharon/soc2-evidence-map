@@ -24,7 +24,7 @@
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
+      "pinned_commit": "b79f943659dc0c2a16e15392b096cc4e6b5acda5",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,
