@@ -598,12 +598,12 @@ Each file was read from git at the pinned commit of its repository. The hash is 
 | SP-TOOLS | `secure-pipeline/security/tools.toml` | design | `500daeaeb7` | `f8bf8be78a91b2d4` | Hand-written. Read by `python scripts/install_scanners.py`. |
 | SP-WORKFLOW | `secure-pipeline/.github/workflows/security-gate.yml` | design | `500daeaeb7` | `c2416585d3c4b831` | Hand-written. Linted by `python -m gate run --stage workflow`. |
 | SP-WORKFLOW-GUARD | `secure-pipeline/gate/workflow_guard.py` | design | `500daeaeb7` | `02e68be7372c4c57` | Hand-written. Runs in the `workflow` stage. |
-| TM-CHECKS | `threat-models/tm/checks.py` | design | `b79f943659` | `1d38fac0b7399a53` | Hand-written. |
-| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `b79f943659` | `5a15f7e9343d456d` | python demo.py |
-| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `b79f943659` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `b79f943659` | `c68831026c30a91c` | Hand-written. Validated by `python demo.py`. |
-| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `b79f943659` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
-| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `b79f943659` | `ca57b12d44009687` | python demo.py |
+| TM-CHECKS | `threat-models/tm/checks.py` | design | `50b9027b2d` | `1d38fac0b7399a53` | Hand-written. |
+| TM-FINDINGS | `threat-models/FINDINGS.md` | design | `50b9027b2d` | `5a15f7e9343d456d` | python demo.py |
+| TM-MODEL-CB | `threat-models/models/cloud-baseline/model.yaml` | design | `50b9027b2d` | `922604ffa3de9b02` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SA | `threat-models/models/secure-app/model.yaml` | design | `50b9027b2d` | `c68831026c30a91c` | Hand-written. Validated by `python demo.py`. |
+| TM-MODEL-SP | `threat-models/models/secure-pipeline/model.yaml` | design | `50b9027b2d` | `016c201867ceac17` | Hand-written. Validated by `python demo.py`. |
+| TM-VALIDATION | `threat-models/reports/validation.json` | check-run | `50b9027b2d` | `ca57b12d44009687` | python demo.py |
 | VF-BRANCHES | `vuln-fix-log/reports/fix-branches.json` | check-run | `c0317b4c38` | `c29e09ac8208ff8d` | python scripts/check_fix_branches.py |
 | VF-EXPLOITS | `vuln-fix-log/reports/exploit-results.json` | check-run | `c0317b4c38` | `7d666f447a66d7a3` | python demo.py |
 | VF-PR-DRAFT | `vuln-fix-log/docs/pull-requests/03-idor-ticket-access.md` | design | `c0317b4c38` | `b6b7b37bfe1eca87` | Hand-written. |
