@@ -126,7 +126,7 @@ Each repository states what it has not verified. Those statements bound every ro
 - The workflow has never run on GitHub.
 - Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed.
 
-**threat-models** (pinned at `8faad75650`)
+**threat-models** (pinned at `336debc457`)
 
 - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
 - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.

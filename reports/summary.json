@@ -206,7 +206,7 @@
     "cloud-baseline": "ffd7934061148c923f41109df6787ca127955975",
     "vuln-fix-log": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
     "secure-app": "b7ede54abce555f2c1f179f08257e5c92be65f22",
-    "threat-models": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56"
+    "threat-models": "336debc45725be47f5140e06c6743a5b168cf4bb"
   },
   "pending_sources": [],
   "manifest_entries": 49,

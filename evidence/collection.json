@@ -1,5 +1,5 @@
 {
-  "collected_on": "2026-11-22",
+  "collected_on": "2026-12-01",
   "note": "Written by `python demo.py --collect`. Only `collected_on` changes when nothing else has.",
   "sources": {
     "cloud-baseline": {
@@ -24,7 +24,7 @@
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "8faad756509b1fd4ebd745d30c1bc4ea60f93c56",
+      "pinned_commit": "336debc45725be47f5140e06c6743a5b168cf4bb",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,
