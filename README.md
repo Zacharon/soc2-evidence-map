@@ -12,10 +12,10 @@ repository cannot supply.
 > means "this evidence supports part of that criterion", never "this criterion
 > is met".
 
-> **Status: not yet run on GitHub.** This repository has not been pushed, so
-> the workflow in `.github/workflows/ci.yml` has never run. It was linted
-> locally with actionlint. There is no status badge because there is no run to
-> report.
+> **Status: CI runs on GitHub.** The workflow in `.github/workflows/ci.yml`
+> [passed on `main`](https://github.com/Zacharon/soc2-evidence-map/actions/runs/45018400001)
+> on November 22, 2026. The evidence was collected before that, so the reports
+> still list workflows that had not run at that time. There is no status badge.
 
 This repository was written by an AI agent (Claude) under the direction of the
 repository owner. [DIRECTION.md](DIRECTION.md) records the brief, each

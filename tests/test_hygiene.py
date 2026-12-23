@@ -83,7 +83,7 @@ def test_readme_carries_the_required_statements():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     head = readme[:1500].lower()
     assert "not an audit" in head and "cpa firm" in head
-    assert "not yet run on github" in readme.lower()
+    assert "status: ci runs on github" in readme.lower()
     assert "ai agent" in readme.lower()
     assert "synthetic" in readme.lower()
     assert "```mermaid" in readme
