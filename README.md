@@ -165,8 +165,8 @@ was ever blocked or allowed. The matrix gives the reason for every run's type.
 There is no `operating` evidence here, and the collector refuses that label
 unless the item states its period and population. Each control in the map has
 a `to_period_evidence` line saying what would have to exist: in most cases
-the retained pull request and workflow run history, once the repositories are
-pushed and the gates have run for some months.
+the retained pull request and workflow run history, once the gates have run
+for some months.
 
 One control, as it appears in the matrix:
 
@@ -215,9 +215,11 @@ Of the 38 criteria in scope, 24 have no evidence at all. Of all 61 criteria, 47 
 <!-- END GENERATED: gaps -->
 
 The gap report also carries each evidence repository's own "not verified"
-statements, because they bound every row of the matrix: no workflow has run
-on GitHub, the branch ruleset is not applied, nothing has been applied to a
-cloud account, and the application is not deployed.
+statements, because they bound every row of the matrix. At the pinned
+commits no workflow had run on GitHub, the branch ruleset was not applied,
+nothing had been applied to a cloud account, and the application was not
+deployed. All five workflows have run on GitHub since. The map does not use
+those runs yet.
 
 ## What the collector rejects
 
@@ -370,8 +372,8 @@ are thin wrappers.
   no independent person has inspected any of it.
 - **The evidence is thin by nature.** Most items are design evidence. Of the
   runs, most are checks of a design, a few are one local execution of the
-  control, and none covers a period. No workflow in any of the
-  five repositories has run on GitHub.
+  control, and none covers a period. None is a GitHub run: at the
+  pinned commits no workflow had run there.
 - **Mappings are judgement.** Which criterion a control supports was decided
   by an AI agent reading the criteria, not by an auditor. A practitioner might
   map differently, and would test against the points of focus, which this
@@ -396,18 +398,17 @@ are thin wrappers.
   the same kind of author as the repositories they model, and a finding they
   mark resolved was read at a pinned commit, not tested. They are cited as
   design and check-run evidence only.
-- **The test suite ran on Windows only.** On Linux (WSL) a fresh clone ran
-  `python demo.py`, `python demo.py --check` and the hash re-verification
-  against the real evidence, all with exit code 0. pytest was not run there,
-  because that environment had no pip, and it used the system PyYAML instead
-  of the pinned one. The workflow targets Ubuntu and is untested there until
-  the first push.
+- **Two platforms, one Python version in CI.** The tests ran by hand on
+  Windows. On pull requests and pushes to `main`, GitHub Actions runs them and
+  `python demo.py --check` on Ubuntu with Python 3.11. The hash check against
+  the real evidence needs the other repositories, so it runs by hand only, on
+  Windows and on Linux (WSL).
 
 ## What I would do next
 
-1. Push the six repositories, apply the branch rulesets, and let the gates run
-   for a few months. Then add the first `operating` evidence: the workflow run
-   history for a stated period, with its population.
+1. Apply the branch rulesets and let the gates run for a few months. Then add
+   the first `operating` evidence: the workflow run history for a stated
+   period, with its population.
 2. Run the collector on a schedule and keep every dated manifest, so the
    history of collections becomes evidence in its own right.
 3. Collect from the GitHub API as well as from files: the live ruleset,
