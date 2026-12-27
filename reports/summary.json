@@ -1,18 +1,18 @@
 {
   "controls": 22,
   "evidence_items": {
-    "total": 49,
-    "design": 41,
+    "total": 55,
+    "design": 42,
     "check-run": 6,
-    "control-run": 2,
+    "control-run": 7,
     "operating": 0
   },
   "evidence_by_repository": {
     "secure-pipeline": {
-      "total": 11,
-      "design": 9,
+      "total": 17,
+      "design": 10,
       "check-run": 1,
-      "control-run": 1,
+      "control-run": 6,
       "operating": 0
     },
     "cloud-baseline": {
@@ -169,11 +169,9 @@
       "CTL-13"
     ],
     "check-run": [
-      "CTL-01",
       "CTL-02",
       "CTL-05",
       "CTL-06",
-      "CTL-08",
       "CTL-09",
       "CTL-10",
       "CTL-11",
@@ -189,9 +187,11 @@
       "CTL-22"
     ],
     "control-run": [
+      "CTL-01",
       "CTL-03",
       "CTL-04",
-      "CTL-07"
+      "CTL-07",
+      "CTL-08"
     ],
     "operating": []
   },
@@ -202,14 +202,14 @@
   },
   "out_of_reach_items": 8,
   "sources": {
-    "secure-pipeline": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
-    "cloud-baseline": "ffd7934061148c923f41109df6787ca127955975",
-    "vuln-fix-log": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
-    "secure-app": "b7ede54abce555f2c1f179f08257e5c92be65f22",
-    "threat-models": "50b9027b2de2fcc998121368f639efa8e03f046b"
+    "secure-pipeline": "4b4f83d8ba6daf154d534175d408d5ff01ef7bb6",
+    "cloud-baseline": "759f6cf573dea9a0c5e52a5b6cb96fec6a75aca7",
+    "vuln-fix-log": "48b2aa8e351dc5596fd2748f94e6846afadd0cf3",
+    "secure-app": "f8ea134e9c8c450ed5934f8a2121a7d3d4fa750e",
+    "threat-models": "395e2c7f8343718dce7fcc6ff3a66e25d5035b74"
   },
   "pending_sources": [],
-  "manifest_entries": 49,
+  "manifest_entries": 55,
   "negative_controls": {
     "total": 9,
     "rejected": 9,

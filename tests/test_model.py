@@ -87,11 +87,15 @@ def test_a_check_of_the_design_is_not_counted_as_the_control_running(real):
     # CB-RESULTS executed the policy gate (CTL-03) on real code, and is only a check for the bucket controls.
     assert real.effective_type("CTL-03", "CB-RESULTS") == "control-run"
     assert real.effective_type("CTL-18", "CB-RESULTS") == "check-run"
-    # SP-GATE-RUN executed the scans (CTL-04, CTL-07), and is only a check for the merge gate, which never merged anything.
+    # SP-GATE-RUN executed the scans (CTL-04, CTL-07), and is only a check for the merge gate, which that run never touched.
     assert real.effective_type("CTL-04", "SP-GATE-RUN") == "control-run"
     assert real.effective_type("CTL-01", "SP-GATE-RUN") == "check-run"
+    # GitHub holding back and then refusing a merge is the merge gate (CTL-01) running. The saved copy of its settings is design.
+    assert real.effective_type("CTL-01", "SP-MERGE-BLOCK") == "control-run"
+    assert real.effective_type("CTL-01", "SP-MERGE-REFUSED") == "control-run"
+    assert real.effective_type("CTL-01", "SP-RULESET-LIVE") == "design"
     executed = sorted(c["id"] for c in real.controls if real.control_strength(c) == "control-run")
-    assert executed == ["CTL-03", "CTL-04", "CTL-07"]
+    assert executed == ["CTL-01", "CTL-03", "CTL-04", "CTL-07", "CTL-08"]
 
 
 def test_every_run_says_what_it_executed(real):
