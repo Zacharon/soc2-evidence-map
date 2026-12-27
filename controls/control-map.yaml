@@ -70,18 +70,20 @@ evidence:
     path: .github/rulesets/main.json
     type: design
     shows: Ruleset for the default branch. Pull request required, force push and deletion blocked, nine status checks required, no bypass actors.
-    caveat: Committed, not applied to any GitHub repository.
+    caveat: The committed file. SP-RULESET-LIVE is the copy GitHub enforces.
     regenerate: Hand-written. Checked against GitHub's schema by `python -m gate run --stage policy`.
     expect:
       - {pointer: /name, equals: 'main: pull request and security gate required'}
       - {pointer: /enforcement, equals: active}
       - {pointer: /bypass_actors, equals: []}
+      # As the file is written by hand. GitHub's copy (SP-RULESET-LIVE) has the same settings in another layout.
+      - {contains: '"include": ["~DEFAULT_BRANCH"]'}
   SP-WORKFLOW:
     repo: secure-pipeline
     path: .github/workflows/security-gate.yml
     type: design
     shows: Workflow with one job per scanner stage, a negative-control job, a weekly schedule, and a read-only token except for security-events write on the two jobs that upload SARIF.
-    caveat: Never run on GitHub.
+    caveat: Pull requests and pushes start it. The weekly schedule has never started a run.
     regenerate: Hand-written. Linted by `python -m gate run --stage workflow`.
     expect:
       - {contains: "schedule:"}
@@ -124,7 +126,7 @@ evidence:
     path: .github/dependabot.yml
     type: design
     shows: Update proposals for actions, Python packages and the base image, held back for a week after release.
-    caveat: Dependabot has never run, because the repository is not on GitHub.
+    caveat: No update pull request has come from it yet.
     regenerate: Hand-written.
     expect:
       - {contains: 'package-ecosystem: github-actions'}
@@ -144,7 +146,7 @@ evidence:
     path: .github/rulesets/gate-code-owners.json
     type: design
     shows: A second ruleset that requires code-owner review on the default branch. The admin role may bypass it only through a pull request, so the no-bypass checks in the main ruleset still apply.
-    caveat: Committed, not applied. With one maintainer, the bypass is used on every gate change.
+    caveat: Committed, not applied. With one maintainer, the bypass would be used on every gate change.
     regenerate: Hand-written. Checked by `python -m gate run --stage policy`.
     expect:
       - {pointer: /rules/0/parameters/require_code_owner_review, equals: true}
@@ -164,7 +166,7 @@ evidence:
     path: reports/gate.json
     type: control-run
     exercises: [CTL-04, CTL-07]
-    why_type: The gate ran its scanners on the repository's own code, dependencies, Dockerfile, workflow and git history, which is the input CTL-04 and CTL-07 exist for. For the merge gate it is only a check, because no merge was ever blocked or allowed.
+    why_type: The gate ran its scanners on the repository's own code, dependencies, Dockerfile, workflow and git history, which is the input CTL-04 and CTL-07 exist for. For the merge gate it is only a check, because a local run decides no merge.
     shows: One local run of the gate on the repository. Six stages passed and the image stage did not run.
     caveat: Local run on one day. The image stage is marked NOT RUN.
     regenerate: python demo.py
@@ -182,6 +184,77 @@ evidence:
     expect:
       - {pointer: /verdict, equals: CAUGHT}
       - {pointer: /kind, equals: control}
+  SP-RULESET-LIVE:
+    repo: secure-pipeline
+    path: evidence/merge-block/ruleset-live.json
+    type: design
+    shows: The main ruleset as GitHub stored it on the day it was applied. It is active, lists no bypass actor, and says the owner's own account can never bypass it.
+    caveat: A saved copy from one day. Nothing here would notice a later change in the settings.
+    regenerate: "`gh api repos/OWNER/REPO/rulesets/ID`, as docs/live-merge-block.md describes."
+    expect:
+      - {pointer: /current_user_can_bypass, equals: never}
+      - {pointer: /enforcement, equals: active}
+      - {pointer: /bypass_actors, equals: []}
+  SP-MERGE-BLOCK:
+    repo: secure-pipeline
+    path: evidence/merge-block/pull-request.json
+    type: control-run
+    exercises: [CTL-01, CTL-04]
+    why_type: GitHub ran the required checks on a pull request and held the merge back, which is what CTL-01 exists for. The scans that failed ran on that pull request's own dependency and built image, which is what CTL-04 exists for.
+    shows: One pull request as GitHub reported it. Three of nine required checks had failed, because of a dependency with two published vulnerabilities, and the merge was blocked.
+    caveat: One pull request, opened to test the gate and closed without merging.
+    regenerate: Captured with `gh pr view`, as docs/live-merge-block.md describes.
+    expect:
+      - {pointer: /mergeStateStatus, equals: BLOCKED}
+      - {pointer: /number, equals: 2}
+  SP-MERGE-REFUSED:
+    repo: secure-pipeline
+    path: evidence/merge-block/merge-refused.txt
+    type: control-run
+    exercises: [CTL-01]
+    why_type: The owner asked GitHub to merge that pull request, and the ruleset refused. This is the control stopping a change.
+    shows: The merge command, GitHub's refusal and the exit code.
+    caveat: One attempt, made to test the gate.
+    regenerate: Captured by running the merge command, as docs/live-merge-block.md describes.
+    expect:
+      - {contains: 'is not mergeable: the base branch policy prohibits the merge.'}
+      - {contains: 'exit code 1'}
+  SP-RUN-SCA:
+    repo: secure-pipeline
+    path: evidence/github-runs/45018359945/logs/gate-sca.txt
+    type: control-run
+    exercises: [CTL-04, CTL-08]
+    why_type: The job ran on GitHub's runner on the repository's own dependencies, which is what CTL-04 exists for. The token's scopes and the checksum check only take effect on a runner, and this log shows both, which is what CTL-08 exists for.
+    shows: The log of the dependency scan on GitHub. The token could read the repository and upload results, the scanner was installed after its checksum matched, and the scan passed.
+    caveat: One job of one run, started by hand.
+    regenerate: Saved from the GitHub API. The README next to it says how.
+    expect:
+      - {contains: 'SecurityEvents: write'}
+      - {contains: 'installed trivy 0.76.2 (linux-amd64), sha256 verified'}
+      - {contains: '[sca] scanned:'}
+  SP-RUN-IMAGE:
+    repo: secure-pipeline
+    path: evidence/github-runs/45018359945/logs/gate-image.txt
+    type: control-run
+    exercises: [CTL-04]
+    why_type: The job built the repository's image on GitHub's runner and scanned it, which is what CTL-04 exists for.
+    shows: The log of the image scan on GitHub. The image was built, ran as a user that is not root, answered its health check and passed the scan.
+    caveat: One job of one run, started by hand.
+    regenerate: Saved from the GitHub API. The README next to it says how.
+    expect:
+      - {contains: 'container uid: 10001'}
+      - {contains: '[image] scanned:'}
+  SP-RUN-SECRETS:
+    repo: secure-pipeline
+    path: evidence/github-runs/45018359945/logs/gate-secrets.txt
+    type: control-run
+    exercises: [CTL-07]
+    why_type: The job scanned the repository's own files and git history on GitHub's runner, which is what CTL-07 exists for.
+    shows: The log of the secret scan on GitHub. It covered the working tree and the git history and passed.
+    caveat: One job of one run, started by hand.
+    regenerate: Saved from the GitHub API. The README next to it says how.
+    expect:
+      - {contains: '[secrets] scanned: working tree, git history'}
 
   # ---- cloud-baseline ------------------------------------------------------
   CB-BUCKET:
@@ -262,7 +335,7 @@ evidence:
     path: ci/install-tools.sh
     type: design
     shows: CI tool installer that pins versions and verifies checksums.
-    caveat: Never executed. CI has not run.
+    caveat: The repository says GitHub's runner uses it on every run. No log of that is kept there, so this item shows the script only.
     regenerate: Hand-written.
     expect:
       - {contains: 'TRIVY_SHA256="bc0fc726'}
@@ -346,9 +419,9 @@ evidence:
     repo: vuln-fix-log
     path: reports/fix-branches.json
     type: check-run
-    why_type: A script inspected the local fix branches. The fixes were never reviewed or merged, so the change process itself did not run.
+    why_type: A script inspected the fix branches. The fixes were never reviewed or merged, so the change process itself did not run.
     shows: One check that each fix is on its own branch, that every commit on it changes only that fix's files or only the one shared PR-text test (which must match main), and that the branch fixes exactly its own flaw.
-    caveat: Local branches. Nothing has been pushed.
+    caveat: The branches are on GitHub. None has been opened as a pull request.
     regenerate: python scripts/check_fix_branches.py
     expect:
       - {pointer: /summary/passed, equals: true}
@@ -391,7 +464,7 @@ evidence:
     path: SECURITY.md
     type: design
     shows: How an outside party reports a vulnerability.
-    caveat: The private reporting link works only after the repository is published and the setting is switched on.
+    caveat: The setting behind the link is on. No report has come in.
     regenerate: Hand-written.
     expect:
       - {contains: '## Reporting a vulnerability'}
@@ -584,15 +657,16 @@ controls:
   - id: CTL-01
     title: Merge gate
     statement: >-
-      In secure-pipeline, cloud-baseline and secure-app, a committed branch ruleset is written so that a change reaches the default branch only through a pull request whose required checks have passed, with force pushes and branch deletion blocked and no bypass actor. The rulesets are not applied, so today nothing is enforced.
+      In secure-pipeline, cloud-baseline and secure-app, a committed branch ruleset is written so that a change reaches the default branch only through a pull request whose required checks have passed, with force pushes and branch deletion blocked and no bypass actor. In secure-pipeline the ruleset is active, and GitHub refused to merge a pull request whose checks had failed. In the other two it is not applied, so nothing is enforced there.
     criteria: [CC8.1]
-    evidence: [SP-RULESET, CB-RULESET, SA-RULESET, SP-WORKFLOW, SP-GATE-RUN, SP-CONTROL-RUN]
+    evidence: [SP-RULESET, SP-RULESET-LIVE, SP-MERGE-BLOCK, SP-MERGE-REFUSED, CB-RULESET, SA-RULESET, SP-WORKFLOW, SP-GATE-RUN, SP-CONTROL-RUN]
+    notes: The refused pull request was opened to test the gate. It shows that the gate can stop a merge, not that it did so for every change in a period.
     auditor_still_needs:
-      - The ruleset as exported from the live repository settings, showing it is active and has no bypass.
+      - The live ruleset throughout the period. The copy here is from one day, in one of the three repositories.
       - The population of changes merged in the period, and a sample showing each had passing checks before merge.
       - Approval by someone other than the author. The ruleset requires zero approving reviews, so there is no separation of duties.
       - How an emergency change is made and reviewed afterwards.
-    to_period_evidence: Push the repositories, apply the rulesets, and keep the pull request and workflow run history for the period.
+    to_period_evidence: Apply the other two rulesets, and keep the pull request and workflow run history for the period.
 
   - id: CTL-02
     title: Release gate
@@ -607,7 +681,7 @@ controls:
 
   - id: CTL-03
     title: Infrastructure policy gate
-    statement: Infrastructure code is checked offline against written policy rules, and a suppressed rule needs a written reason on the resource it applies to. The check has run locally; nothing has been applied, and the workflow written to run it on GitHub has not run.
+    statement: Infrastructure code is checked offline against written policy rules, and a suppressed rule needs a written reason on the resource it applies to. The evidence here is one local run. The repository says the same check runs on GitHub on pull requests and pushes. Nothing has been applied.
     criteria: [CC8.1, CC7.1]
     evidence: [CB-POLICY-CONFIG, CB-TLS-RULE, CB-EXPECTED, CB-RESULTS]
     auditor_still_needs:
@@ -620,7 +694,7 @@ controls:
   - id: CTL-04
     title: Vulnerability scanning with a failing threshold
     statement: >-
-      The workflow is written to scan dependencies, the Dockerfile, Python source, secrets and workflows on every pull request, every push to main, once a week and on manual dispatch; it has not run on GitHub, and one local run is the evidence. At the
+      The workflow scans dependencies, the built image, the Dockerfile, Python source, secrets and workflows on every pull request and every push to main. It is also written to run once a week, and no scheduled run has happened yet. At the
       pinned commit a CRITICAL, HIGH or UNKNOWN finding fails the build in every
       stage with a severity scale, whatever the scanner's confidence and whether
       or not a fix is published. Bandit findings also fail at MEDIUM, but only
@@ -630,14 +704,14 @@ controls:
       least 20 characters), or if it lies under the one excluded path,
       fixtures/insecure, which the negative-control run scans on its own.
     criteria: [CC7.1]
-    evidence: [SP-POLICY, SP-WORKFLOW, SP-DEPENDABOT, SP-GATE-RUN, SP-CONTROL-RUN]
+    evidence: [SP-POLICY, SP-WORKFLOW, SP-DEPENDABOT, SP-GATE-RUN, SP-CONTROL-RUN, SP-RUN-SCA, SP-RUN-IMAGE, SP-MERGE-BLOCK]
     notes: The threshold is the one in secure-pipeline's security/policy.toml at the pinned commit. SP-POLICY's expectations quote its `unfixed` line, so a new pin with a different setting fails collection until this statement is updated.
     auditor_still_needs:
-      - Scan history for the whole period, including the scheduled runs, not one local run.
+      - Scan history for the whole period, including the scheduled runs, not single runs.
       - Tickets showing a real finding was triaged and fixed within a stated time limit.
       - A written vulnerability management policy that sets those time limits.
       - Who approves an exception, and evidence that each accepted unfixable finding was reviewed before its expiry.
-      - Coverage of every production system, including the built image, which has never been scanned.
+      - Coverage of every production system. The image scanned here belongs to a demonstration service.
     to_period_evidence: Retain the scheduled workflow run history and link each failing run to the change that fixed it.
 
   - id: CTL-05
@@ -664,9 +738,9 @@ controls:
 
   - id: CTL-07
     title: Secrets stay out of source
-    statement: The gate scans the working tree and the git history for secrets. The workflow is written to run it on every pull request, every push to main, once a week and on manual dispatch, and a finding fails the build unless it lies under the policy's one excluded path (fixtures/insecure) or is accepted in the exception register. The scan has run locally, not on GitHub.
+    statement: The gate scans the working tree and the git history for secrets. The workflow runs it on every pull request and every push to main, and is written to run it once a week. A finding fails the build unless it lies under the policy's one excluded path (fixtures/insecure) or is accepted in the exception register. The scan has passed locally and on GitHub.
     criteria: [CC6.1]
-    evidence: [SP-GATE-RUN, SP-CONTROL-RUN, VF-SCANNERS]
+    evidence: [SP-GATE-RUN, SP-CONTROL-RUN, SP-RUN-SECRETS, VF-SCANNERS]
     auditor_still_needs:
       - Where secrets are actually kept, who can read them, and how they are rotated.
       - Push protection or an equivalent setting on the hosting platform, exported from the live settings.
@@ -680,12 +754,12 @@ controls:
       verified by checksum before use, and the workflow token is read-only except for security-events write on the jobs that upload SARIF. In secure-pipeline an allowlist also rejects any workflow trigger, job, step,
       command, action, action input or environment variable it does not name.
     criteria: [CC6.8]
-    evidence: [SP-TOOLS, SP-WORKFLOW, SP-WORKFLOW-GUARD, SP-CONTROL-RUN, CB-INSTALL, SA-CHECKS]
-    notes: The gate run applied the pin check and the allowlist to the real workflow, but the checksum verification and the token only take effect on a runner, which has never run. So the strongest evidence for the whole control is a check.
+    evidence: [SP-TOOLS, SP-WORKFLOW, SP-WORKFLOW-GUARD, SP-CONTROL-RUN, SP-RUN-SCA, CB-INSTALL, SA-CHECKS]
+    notes: The checksum check and the token's scopes only take effect on a runner. SP-RUN-SCA is the log of one job in secure-pipeline that shows both. For the other repositories the evidence is still design and checks.
     auditor_still_needs:
       - Endpoint and server protection against malicious software, which is the larger part of this criterion.
       - Who may change a pin, and review of those changes.
-      - Runner logs showing the checksum verification actually ran.
+      - Runner logs for the period, from every repository. One job's log is kept here.
     to_period_evidence: Retain workflow logs for the period and the review history of every pin change.
 
   - id: CTL-09
@@ -763,14 +837,14 @@ controls:
 
   - id: CTL-15
     title: Vulnerability disclosure route
-    statement: A route for outside parties to report a vulnerability is prepared (SECURITY.md and security.txt), and there is a written procedure for handling a report. The route works only once the repository is published and private reporting is switched on, and the site is not deployed.
+    statement: SECURITY.md in secure-app tells outside parties to report a vulnerability privately on GitHub, and that setting is on. There is a written procedure for handling a report. security.txt names the same route for a site that is not deployed.
     criteria: [CC2.3]
     evidence: [SA-SECURITY-MD, SA-SECURITY-TXT, SA-OPERATIONS, SA-CHECKS]
     auditor_still_needs:
-      - The route working on a published repository and a deployed site. Neither exists yet.
+      - The route used from end to end. No report has come in, and the site is not deployed.
       - Reports received in the period and how each was handled.
       - The rest of external communication, such as customer commitments, terms and incident notices.
-    to_period_evidence: Publish, switch on private reporting, and keep the record of each report and response.
+    to_period_evidence: Keep the record of each report and response, and deploy the site so that security.txt is served.
 
   - id: CTL-16
     title: Confidential data is identified
@@ -832,10 +906,10 @@ controls:
     criteria: [CC8.1]
     evidence: [SP-CODEOWNERS, SP-RULESET-CODE-OWNERS, SP-CONTROL-RUN]
     auditor_still_needs:
-      - Both rulesets exported from the live repository settings. Neither is applied.
-      - A second person. With one maintainer, the owner bypasses code-owner review on every gate change, so this is no separation of duties today.
+      - The code-owner ruleset exported from the live repository settings. It is not applied.
+      - A second person. With one maintainer, the owner would bypass code-owner review on every gate change, so this is no separation of duties.
       - The population of gate changes in the period and who reviewed each.
-    to_period_evidence: Add a second maintainer, apply both rulesets, and keep the review history of every change to a gate path.
+    to_period_evidence: Add a second maintainer, apply the code-owner ruleset, and keep the review history of every change to a gate path.
 
   - id: CTL-21
     title: Bucket configuration can be locked to named admin roles
@@ -874,7 +948,7 @@ out_of_reach:
   - what: A defined system and a period
     why: A report covers a described system, with boundaries, over stated dates. Four demonstration repositories are not a service anyone relies on, and there is no period.
   - what: Populations and samples
-    why: Operating effectiveness is tested by sampling from a complete population, such as every change merged in the period. A repository that was never pushed has no population.
+    why: Operating effectiveness is tested by sampling from a complete population, such as every change merged in the period. A few merges in demonstration repositories are not a population.
   - what: People and process evidence
     why: Hiring, training, policy acknowledgement, performance management and management review leave their records in HR systems and meetings, not in git.
   - what: Access reviews and account lifecycle

@@ -19,13 +19,14 @@
 sources:
   secure-pipeline:
     dir: secure-pipeline
-    commit: 500daeaeb7e4395d25ef2f196c1db88a71c8e9fa
-    summary: GitHub Actions security gate, policy file, exception register, branch ruleset.
+    commit: 4b4f83d8ba6daf154d534175d408d5ff01ef7bb6
+    summary: GitHub Actions security gate, policy file, exception register, branch ruleset, and the record of a merge GitHub refused.
     limits:
-      - The workflow has never run on GitHub. Nothing has been pushed.
-      - Both branch rulesets are committed but not applied, and have not been accepted by the GitHub API. With one maintainer, the owner bypasses code-owner review on every change to the gate's own files.
-      - The image stage has never run. The built container image has never been scanned.
-      - Reports come from one local run on Windows with the scanner database as it was that day.
+      - No weekly schedule has started a run. Pull requests and pushes to the default branch do.
+      - The ruleset with the required checks is active. The code-owner ruleset is committed, not applied, and has not been accepted by the GitHub API. With one maintainer, the owner would bypass code-owner review on every change to the gate's own files.
+      - One merge has been refused, on a pull request opened for that test.
+      - The signing workflow has never run. No image has been published.
+      - The files in reports/ come from a local run on Windows, without the image stage, with the scanner database as it was that day.
     rechecks:
       - id: sp-readme-tables
         argv: [python, scripts/readme_tables.py, --check]
@@ -36,14 +37,13 @@ sources:
 
   cloud-baseline:
     dir: cloud-baseline
-    commit: ffd7934061148c923f41109df6787ca127955975
+    commit: 759f6cf573dea9a0c5e52a5b6cb96fec6a75aca7
     summary: Terraform for a private encrypted S3 bucket and a read-only role, with a policy-as-code gate.
     limits:
       - Nothing has been applied to AWS. No account or credential exists for it.
       - Every check ran offline against a plan and a mocked provider. Real IAM evaluation was never observed.
-      - The workflow has never run on GitHub.
       - No policy check enforces encryption at rest. Only a terraform test asserts it.
-      - The branch ruleset is committed but not applied. The optional admin lock is off by default and the scanned example does not set it.
+      - The branch ruleset is committed but not applied, so a failing check on GitHub blocks nothing. The optional admin lock is off by default and the scanned example does not set it.
     rechecks: []
     hashed_only: >-
       Nothing is re-run. Regenerating the report needs Terraform, the AWS
@@ -52,12 +52,12 @@ sources:
 
   vuln-fix-log:
     dir: vuln-fix-log
-    commit: c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9
+    commit: 48b2aa8e351dc5596fd2748f94e6846afadd0cf3
     summary: Six planted vulnerabilities, each with an exploit, a fix, regression tests and a pull request draft.
     limits:
       - The flaws were planted in a toy application. This is not remediation of findings in a real system.
-      - The fix branches exist locally. No pull request has been opened and no review has happened.
-      - The workflow has never run on GitHub.
+      - The fix branches are on GitHub. None has been opened as a pull request and no review has happened.
+      - The workflow has run on the default branch and on a pull request, not on the fix branches.
     rechecks:
       - id: vf-exploits
         argv: [python, demo.py, --check]
@@ -70,25 +70,26 @@ sources:
 
   secure-app:
     dir: secure-app
-    commit: b7ede54abce555f2c1f179f08257e5c92be65f22
+    commit: f8ea134e9c8c450ed5934f8a2121a7d3d4fa750e
     summary: One-time secret application with a threat model, security headers, checks and a deploy script.
     limits:
       - The application is not deployed. No behaviour on the hosting platform has been observed.
       - Headers, TLS, rate limiting and the hourly sweep are declared in files and were never seen operating.
       - Monitoring and the take-down procedure are written down, not set up.
-      - The branch ruleset is committed but not applied.
-      - The workflow has never run on GitHub.
+      - The branch ruleset is committed but not applied, so a failing check on GitHub blocks nothing.
+      - Private vulnerability reports are switched on. None has come in.
     rechecks:
       - id: sa-readme-facts
         argv: [node, scripts/readme-facts.mjs, --check]
         proves: The facts table in that README still matches its code, lockfile and committed report.
     hashed_only: >-
-      The test suite and the twenty-two security checks are not re-run. They
-      need the Node dependencies installed.
+      The test suite and the twenty-two security checks are not re-run. The
+      check above only compares, but it loads the project's functions, so it
+      needs `npm ci` in that checkout first.
 
   threat-models:
     dir: threat-models
-    commit: 50b9027b2de2fcc998121368f639efa8e03f046b
+    commit: 395e2c7f8343718dce7fcc6ff3a66e25d5035b74
     summary: >-
       Threat models of the other three repositories (STRIDE, MITRE ATT&CK, kill
       chains, rated risks), kept as data and validated against those
@@ -97,7 +98,7 @@ sources:
       - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
       - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.
       - One author wrote the models and the validator, and the owner has not reviewed them. The validator catches inconsistency, not a blind spot.
-      - The workflow has never run on GitHub.
+      - The models describe the other repositories at commits from November 2026, before the ruleset of secure-pipeline was applied.
     rechecks:
       - id: tm-validate
         argv: [python, demo.py, --check, --require-siblings]

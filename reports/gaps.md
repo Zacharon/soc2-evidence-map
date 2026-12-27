@@ -32,38 +32,38 @@ These controls are written down or configured, and nothing here shows them runni
 
 ## 3. Controls whose best evidence is a check that ran once
 
-18 of 22 controls. A check inspected the control's design: its configuration files, a mocked or offline environment, or a deliberately bad fixture. That shows the design holds up. It does not show the control ever running on its real input.
+16 of 22 controls. A check inspected the control's design: its configuration files, a mocked or offline environment, or a deliberately bad fixture. That shows the design holds up. It does not show the control ever running on its real input.
 
 | Control | Criteria | Run evidence | What would make it period evidence |
 |---|---|---|---|
-| CTL-01: Merge gate | CC8.1 | SP-GATE-RUN, SP-CONTROL-RUN | Push the repositories, apply the rulesets, and keep the pull request and workflow run history for the period. |
 | CTL-02: Release gate | CC8.1 | SA-CHECKS | Deploy the application and retain the host's deploy log for every release in the period. |
 | CTL-05: Time-limited exceptions | CC7.1 | SP-CONTROL-RUN | The git history of the register over the period, with the pull request that approved each entry. |
 | CTL-06: Fix at the cause, with a regression test | CC8.1, CC7.1 | VF-EXPLOITS, VF-BRANCHES, VF-SCANNERS | Open the pull requests, then track real findings in an issue tracker with dates for the period. |
-| CTL-08: Pinned pipeline supply chain | CC6.8 | SP-CONTROL-RUN, SA-CHECKS | Retain workflow logs for the period and the review history of every pin change. |
 | CTL-09: Storage is private by default | CC6.1, CC6.6 | CB-RESULTS | Apply it, then record the live configuration on a schedule with a configuration recorder. |
 | CTL-10: Least-privilege read access | CC6.3, CC6.1 | CB-RESULTS | Apply it, then keep access review records and the identity provider's assignment history. |
 | CTL-11: Encryption at rest and in transit | CC6.1, CC6.7 | CB-RESULTS, SA-CHECKS | Deploy, then run the outside-in check on a schedule and keep its results. |
 | CTL-12: Hardened application edge | CC6.6 | SA-CHECKS | Deploy, then keep the results of the live check from each release. |
 | CTL-14: Threat model per system | CC3.2 | TM-VALIDATION, SA-CHECKS | Review the model on a schedule and at each significant change, and keep the dated reviews. |
-| CTL-15: Vulnerability disclosure route | CC2.3 | SA-CHECKS | Publish, switch on private reporting, and keep the record of each report and response. |
+| CTL-15: Vulnerability disclosure route | CC2.3 | SA-CHECKS | Keep the record of each report and response, and deploy the site so that security.txt is served. |
 | CTL-16: Confidential data is identified | C1.1 | CB-RESULTS | Apply it, then report on tags from the live account on a schedule. |
 | CTL-17: Confidential data is disposed of | C1.2 | SA-CHECKS | Deploy, then keep the sweep function's log for the period. |
 | CTL-18: Stored objects can be recovered | A1.2 | CB-RESULTS | Apply it, add a backup outside the account, and keep the backup job history. |
 | CTL-19: Deficiencies are tracked to a stated status | CC4.2 | TM-VALIDATION | Track findings in an issue tracker with dates, owners and due dates, and keep the history for the period. |
-| CTL-20: Changes to the gate need code-owner review | CC8.1 | SP-CONTROL-RUN | Add a second maintainer, apply both rulesets, and keep the review history of every change to a gate path. |
+| CTL-20: Changes to the gate need code-owner review | CC8.1 | SP-CONTROL-RUN | Add a second maintainer, apply the code-owner ruleset, and keep the review history of every change to a gate path. |
 | CTL-21: Bucket configuration can be locked to named admin roles | CC6.1, CC6.3 | CB-RESULTS | Apply it with the lock on, record the live bucket policy on a schedule, and keep access reviews of the admin roles. |
 | CTL-22: Only the holder of a link can use up a secret | CC6.1 | SA-CHECKS | Deploy, run the live check after each release, and keep its results. |
 
-## 4. Controls observed executing once
+## 4. Controls seen running at least once
 
-3 of 22 controls. The control itself ran once, locally, on its real input. One run on one day shows it can work. It says nothing about whether it worked throughout a period, which is what a Type 2 report tests.
+5 of 22 controls. The control itself ran on its real input, once or a few times, on a laptop or on GitHub. That shows it can work. It says nothing about whether it worked throughout a period, which is what a Type 2 report tests.
 
 | Control | Criteria | Run evidence | What would make it period evidence |
 |---|---|---|---|
+| CTL-01: Merge gate | CC8.1 | SP-MERGE-BLOCK, SP-MERGE-REFUSED | Apply the other two rulesets, and keep the pull request and workflow run history for the period. |
 | CTL-03: Infrastructure policy gate | CC8.1, CC7.1 | CB-RESULTS | Apply through a pipeline, keep the gate result with each apply, and run a drift detector on a schedule. |
-| CTL-04: Vulnerability scanning with a failing threshold | CC7.1 | SP-GATE-RUN | Retain the scheduled workflow run history and link each failing run to the change that fixed it. |
-| CTL-07: Secrets stay out of source | CC6.1 | SP-GATE-RUN | Retain the secret scan results from the workflow runs for the period. |
+| CTL-04: Vulnerability scanning with a failing threshold | CC7.1 | SP-GATE-RUN, SP-RUN-SCA, SP-RUN-IMAGE, SP-MERGE-BLOCK | Retain the scheduled workflow run history and link each failing run to the change that fixed it. |
+| CTL-07: Secrets stay out of source | CC6.1 | SP-GATE-RUN, SP-RUN-SECRETS | Retain the secret scan results from the workflow runs for the period. |
+| CTL-08: Pinned pipeline supply chain | CC6.8 | SP-RUN-SCA | Retain workflow logs for the period and the review history of every pin change. |
 
 Controls with operating evidence over a period: 0.
 
@@ -75,7 +75,7 @@ These apply to every control, whatever is added to the repositories.
 |---|---|
 | An independent examiner | This collector is run by the party it reports on. In an examination the auditor chooses the samples, inspects the systems directly and forms the opinion. |
 | A defined system and a period | A report covers a described system, with boundaries, over stated dates. Four demonstration repositories are not a service anyone relies on, and there is no period. |
-| Populations and samples | Operating effectiveness is tested by sampling from a complete population, such as every change merged in the period. A repository that was never pushed has no population. |
+| Populations and samples | Operating effectiveness is tested by sampling from a complete population, such as every change merged in the period. A few merges in demonstration repositories are not a population. |
 | People and process evidence | Hiring, training, policy acknowledgement, performance management and management review leave their records in HR systems and meetings, not in git. |
 | Access reviews and account lifecycle | Who has access, who approved it and when it was last reviewed live in an identity provider and its tickets. |
 | Vendor and subservice organization management | GitHub, AWS and the hosting platform would be subservice organizations. Their own assurance reports, and the controls they expect of their customers, would have to be obtained and reviewed. |
@@ -93,45 +93,45 @@ These apply to every control, whatever is added to the repositories.
 
 Each repository states what it has not verified. Those statements bound every row of the matrix.
 
-**secure-pipeline** (pinned at `500daeaeb7`)
+**secure-pipeline** (pinned at `4b4f83d8ba`)
 
-- The workflow has never run on GitHub. Nothing has been pushed.
-- Both branch rulesets are committed but not applied, and have not been accepted by the GitHub API. With one maintainer, the owner bypasses code-owner review on every change to the gate's own files.
-- The image stage has never run. The built container image has never been scanned.
-- Reports come from one local run on Windows with the scanner database as it was that day.
+- No weekly schedule has started a run. Pull requests and pushes to the default branch do.
+- The ruleset with the required checks is active. The code-owner ruleset is committed, not applied, and has not been accepted by the GitHub API. With one maintainer, the owner would bypass code-owner review on every change to the gate's own files.
+- One merge has been refused, on a pull request opened for that test.
+- The signing workflow has never run. No image has been published.
+- The files in reports/ come from a local run on Windows, without the image stage, with the scanner database as it was that day.
 - Not re-run by this collector: The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download.
 
-**cloud-baseline** (pinned at `ffd7934061`)
+**cloud-baseline** (pinned at `759f6cf573`)
 
 - Nothing has been applied to AWS. No account or credential exists for it.
 - Every check ran offline against a plan and a mocked provider. Real IAM evaluation was never observed.
-- The workflow has never run on GitHub.
 - No policy check enforces encryption at rest. Only a terraform test asserts it.
-- The branch ruleset is committed but not applied. The optional admin lock is off by default and the scanned example does not set it.
+- The branch ruleset is committed but not applied, so a failing check on GitHub blocks nothing. The optional admin lock is off by default and the scanned example does not set it.
 - Not re-run by this collector: Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds.
 
-**vuln-fix-log** (pinned at `c0317b4c38`)
+**vuln-fix-log** (pinned at `48b2aa8e35`)
 
 - The flaws were planted in a toy application. This is not remediation of findings in a real system.
-- The fix branches exist locally. No pull request has been opened and no review has happened.
-- The workflow has never run on GitHub.
+- The fix branches are on GitHub. None has been opened as a pull request and no review has happened.
+- The workflow has run on the default branch and on a pull request, not on the fix branches.
 - Not re-run by this collector: The scanner comparison is not re-run. It needs gitleaks, Trivy and Bandit.
 
-**secure-app** (pinned at `b7ede54abc`)
+**secure-app** (pinned at `f8ea134e9c`)
 
 - The application is not deployed. No behaviour on the hosting platform has been observed.
 - Headers, TLS, rate limiting and the hourly sweep are declared in files and were never seen operating.
 - Monitoring and the take-down procedure are written down, not set up.
-- The branch ruleset is committed but not applied.
-- The workflow has never run on GitHub.
-- Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed.
+- The branch ruleset is committed but not applied, so a failing check on GitHub blocks nothing.
+- Private vulnerability reports are switched on. None has come in.
+- Not re-run by this collector: The test suite and the twenty-two security checks are not re-run. The check above only compares, but it loads the project's functions, so it needs `npm ci` in that checkout first.
 
-**threat-models** (pinned at `50b9027b2d`)
+**threat-models** (pinned at `395e2c7f83`)
 
 - Nobody attacked anything. Every threat and finding comes from reading code and documentation. No finding was exploited.
 - A finding marked resolved was read at the pinned commit, not tested. The modelled repositories' tests were not run from there.
 - One author wrote the models and the validator, and the owner has not reviewed them. The validator catches inconsistency, not a blind spot.
-- The workflow has never run on GitHub.
+- The models describe the other repositories at commits from November 2026, before the ruleset of secure-pipeline was applied.
 - Not re-run by this collector: Only the check above is re-run. The Mermaid parser step needs Node packages installed and is skipped by that command when they are absent.
 
 ## 8. Evidence repositories not yet included

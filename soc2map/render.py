@@ -234,10 +234,10 @@ def gaps_markdown(cmap: ControlMap, summary: dict[str, Any]) -> str:
             "its real input.",
         ),
         (
-            "## 4. Controls observed executing once",
+            "## 4. Controls seen running at least once",
             "control-run",
-            "The control itself ran once, locally, on its real input. One run on one day shows it can work. It says "
-            "nothing about whether it worked throughout a period, which is what a Type 2 report tests.",
+            "The control itself ran on its real input, once or a few times, on a laptop or on GitHub. That shows it can "
+            "work. It says nothing about whether it worked throughout a period, which is what a Type 2 report tests.",
         ),
     ):
         chosen = summary["controls_by_strongest_evidence"][kind]
@@ -332,7 +332,7 @@ def readme_block(summary: dict[str, Any], collection: dict[str, Any] | None, neg
             ["In scope with no evidence", scope["no_evidence"]],
             ["Controls whose best evidence is design only", len(strongest["design"])],
             ["Controls whose best evidence is a check that ran once", len(strongest["check-run"])],
-            ["Controls observed executing once", len(strongest["control-run"])],
+            ["Controls seen running at least once", len(strongest["control-run"])],
             ["Controls with operating evidence", len(strongest["operating"])],
             ["Negative controls rejected", f"{negative['rejected']} of {negative['total']}"],
         ],
@@ -402,7 +402,7 @@ def readme_gaps_block(cmap: ControlMap, summary: dict[str, Any]) -> str:
         "",
         f"- Controls with design-only evidence: {len(strongest['design'])}. {design}.",
         f"- Controls whose best evidence is a check that ran once: {len(strongest['check-run'])} of {summary['controls']}.",
-        f"- Controls observed executing once: {len(strongest['control-run'])} of {summary['controls']}. "
+        f"- Controls seen running at least once: {len(strongest['control-run'])} of {summary['controls']}. "
         + ", ".join(f"{cid} ({titles[cid]})" for cid in strongest["control-run"])
         + ".",
         f"- Controls with evidence of operating over a period: {len(strongest['operating'])} of {summary['controls']}.",

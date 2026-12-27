@@ -1,37 +1,37 @@
 {
-  "collected_on": "2026-12-01",
+  "collected_on": "2026-12-26",
   "note": "Written by `python demo.py --collect`. Only `collected_on` changes when nothing else has.",
   "sources": {
     "cloud-baseline": {
-      "pinned_commit": "ffd7934061148c923f41109df6787ca127955975",
+      "pinned_commit": "759f6cf573dea9a0c5e52a5b6cb96fec6a75aca7",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 12,
       "hashed_only": "Nothing is re-run. Regenerating the report needs Terraform, the AWS provider, TFLint, Checkov and Trivy, which is too heavy for a collector that is meant to take seconds."
     },
     "secure-app": {
-      "pinned_commit": "b7ede54abce555f2c1f179f08257e5c92be65f22",
+      "pinned_commit": "f8ea134e9c8c450ed5934f8a2121a7d3d4fa750e",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 15,
-      "hashed_only": "The test suite and the twenty-two security checks are not re-run. They need the Node dependencies installed."
+      "hashed_only": "The test suite and the twenty-two security checks are not re-run. The check above only compares, but it loads the project's functions, so it needs `npm ci` in that checkout first."
     },
     "secure-pipeline": {
-      "pinned_commit": "500daeaeb7e4395d25ef2f196c1db88a71c8e9fa",
+      "pinned_commit": "4b4f83d8ba6daf154d534175d408d5ff01ef7bb6",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
-      "evidence_items": 11,
+      "evidence_items": 17,
       "hashed_only": "The gate itself is not re-run here. It needs Trivy, gitleaks, Bandit and actionlint, and a vulnerability database download."
     },
     "threat-models": {
-      "pinned_commit": "50b9027b2de2fcc998121368f639efa8e03f046b",
+      "pinned_commit": "395e2c7f8343718dce7fcc6ff3a66e25d5035b74",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 6,
       "hashed_only": "Only the check above is re-run. The Mermaid parser step needs Node packages installed and is skipped by that command when they are absent."
     },
     "vuln-fix-log": {
-      "pinned_commit": "c0317b4c3879fa4dc6d6bc1b64237d8d46fc3dd9",
+      "pinned_commit": "48b2aa8e351dc5596fd2748f94e6846afadd0cf3",
       "head_is_pinned_commit": true,
       "worktree_clean": true,
       "evidence_items": 5,

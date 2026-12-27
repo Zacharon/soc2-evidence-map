@@ -24,7 +24,7 @@ EXERCISING_TYPES = ("control-run", "operating")
 EVIDENCE_TYPE_LABEL = {
     "design": "design only",
     "check-run": "a verification check ran once",
-    "control-run": "the control was observed executing once",
+    "control-run": "the control was seen running at least once",
     "operating": "operating over a period",
 }
 REACH_VALUES = ("needs-organization", "needs-running-system", "category-not-in-scope")

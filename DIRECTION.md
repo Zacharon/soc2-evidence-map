@@ -54,6 +54,8 @@ equivalent to a compliance platform. It says which small part is reproduced.
 | threat-models is cited for CC3.2 and CC4.2, and not for CC3.4 | Cite it for CC3.4 as well. Cite it for CC3.2 only | CC3.2: the models identify threats per system and rate each with reasoning. CC4.2: findings are ranked, sent to the party that fixes them, and tracked to a status the validator will not accept without evidence. CC3.4 asks about changes in the environment, business and leadership that affect internal control as a whole; re-modelling one system after a code change is narrower, so it is named as the closest thing in the gap entry instead |
 | The threat-models validator run is a `check-run`, not a `control-run` | Treat it as the risk assessment running | It checks that the documents are consistent and that every pointer resolves. That is a check of the analysis, not the assessment process operating on its real input |
 | The cloud-baseline admin lock is mapped (CC6.1, CC6.3) with a statement that it is off by default | Leave it out because it is off | It is a real, tested design. Saying in the control statement that a default deployment has none of it keeps the mapping honest |
+| GitHub's answers are cited from the copies secure-pipeline committed under `evidence/`, not fetched again | Ask the GitHub API during collection | The collector reads committed bytes at a pin. It needs no network and no token, and it gives the same answer on another day. The cost is written on each item: a saved copy would not notice a later change |
+| One blocked pull request makes the merge gate (CTL-01) a `control-run` | Leave it as design until there are more. Call it `operating` | GitHub held back a real merge and then refused it, so design would say less than was seen. It happened once, on a pull request opened to test it, so `operating` would say far more |
 
 Dependencies and tools:
 
@@ -327,7 +329,7 @@ means the five evidence repositories are in the parent folder.
 | Each negative control is rejected for the stated reason and no other | `python -m pytest -q tests/test_negative_controls.py`, or the "Negative controls" section of `python demo.py` |
 | Evidence hashes match the manifest | Side by side: `python demo.py --check --strict`. Each repository line must read "N of N items match the manifest" |
 | A tampered hash, a stale report, an edited README number, a moved pin and a broken map are each rejected | `python -m pytest -q tests/test_cli.py` |
-| Only 3 controls are counted as observed executing, and each run says why it has its type | `python -m pytest -q tests/test_model.py -k "check_of_the_design or every_run_says"`, and the last table of `reports/matrix.md` |
+| Only 5 of the 22 controls are counted as seen running, and each run says why it has its type | `python -m pytest -q tests/test_model.py -k "check_of_the_design or every_run_says"`, and the last table of `reports/matrix.md` |
 | Every evidence item's expectations tie it to its own file | `python -m pytest -q tests/test_cli.py -k "unrelated_file or reject_every_other"` (needs side by side) |
 | CTL-04 states the threshold in the pinned policy | `python -m pytest -q tests/test_cli.py -k ctl04` |
 | Recollecting on another day changes only the collection record | `python -m pytest -q tests/test_cli.py -k recollecting` (needs side by side) |
@@ -391,6 +393,27 @@ all five cheap re-runs passed, including threat-models'
 `python demo.py --check --require-siblings`. Every sibling was still a clean
 checkout afterwards.
 
+Collected again, 2026-12-26. All five pins moved to the commits on each
+repository's main branch, and secure-pipeline now holds evidence from GitHub
+itself: the live ruleset, one pull request it held back, the refused merge
+and the logs of a run. Six items were added for them (SP-RULESET-LIVE,
+SP-MERGE-BLOCK, SP-MERGE-REFUSED, SP-RUN-SCA, SP-RUN-IMAGE, SP-RUN-SECRETS).
+CTL-01 and CTL-08 went from a check of the design to seen running once. Every
+statement that still said nothing had run on GitHub was corrected.
+`python demo.py --collect --rerun --strict --date 2026-12-26` failed the first
+time on one re-run. secure-app's `node scripts/readme-facts.mjs --check` loads
+the project's functions, so it needs the packages from `npm ci`, and the fresh
+clone did not have them. The map now says so. With them installed, the same
+command accepted everything: 55 of 55 items match at their pins, all five
+re-runs passed and 9 of 9 negative controls were rejected.
+
+Tests after this collection, on Windows: 108 passed and 6 skipped in the
+working copy. The six need the evidence repositories next to the checkout. In
+a fresh clone placed beside them, five passed and one failed: the expectations
+of SP-RULESET also accepted SP-RULESET-LIVE, because GitHub's copy holds the
+same settings. SP-RULESET now also quotes a line that only the hand-written
+file has, and all six pass.
+
 Fresh-clone check after the re-pin, 2026-11-17, of commit `f6db6b4`. Windows:
 new `.venv`, hash-checked install, `python demo.py` and `--check` exit 0 and
 change no file, `python -m pytest -q` gives 103 passed and 7 skipped (six need
@@ -431,10 +454,6 @@ The first build's fresh-clone check, of commit `b1213a6`, gave 89 passed and
 
 Not verified:
 
-- pytest on Linux. See the fresh-clone check above.
-
-- The workflow has never run. Nothing has been pushed. The Linux install
-  step for actionlint has never executed.
 - The mappings were not reviewed by anyone with audit experience, or by the
   owner.
 - The paraphrases were checked against each criterion's opening sentence in
@@ -463,4 +482,5 @@ Not verified:
   Writing them here would produce design evidence with nothing behind it.
 - Points of focus. The map works at the level of criterion ids.
 - Other frameworks (ISO 27001, NIST CSF, CIS).
-- Evidence from live systems through an API. There are no live systems.
+- Evidence read from live systems through an API. What GitHub answered is
+  cited from the copies secure-pipeline saved.

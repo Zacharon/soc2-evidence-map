@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -112,7 +113,9 @@ def test_negative_control_a_manifest_that_does_not_match_the_map_is_rejected_off
 
 
 def test_negative_control_moving_a_pin_without_recollecting_is_rejected_offline(in_copy):
-    edit(in_copy.root / "controls" / "sources.yaml", "commit: 500daeaeb7e4395d25ef2f196c1db88a71c8e9fa", "commit: " + "a" * 40)
+    sources = in_copy.root / "controls" / "sources.yaml"
+    first_pin = re.search(r"commit: [0-9a-f]{40}", sources.read_text(encoding="utf-8")).group(0)
+    edit(sources, first_pin, "commit: " + "a" * 40)
     code, result = in_copy("--check")
     assert code == 1 and "commit-mismatch" in codes(result)
 
@@ -140,8 +143,6 @@ def test_a_file_that_is_not_yaml_is_a_cannot_run_error(in_copy):
 
 
 def test_generated_reports_carry_no_date_and_no_machine_detail():
-    import re
-
     for name in ("matrix.md", "gaps.md", "summary.json"):
         text = (ROOT / "reports" / name).read_text(encoding="utf-8")
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), f"{name} contains a date"
